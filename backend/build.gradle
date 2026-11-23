@@ -1,0 +1,90 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.2.0'
+    id 'org.openapi.generator' version '7.14.0'
+}
+
+group = 'com.computrade'
+version = '0.0.1'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+configurations {
+    compileOnly {
+        extendsFrom annotationProcessor
+    }
+    testCompileOnly {
+        extendsFrom testAnnotationProcessor
+    }
+}
+
+dependencies {
+    implementation platform('org.springframework.boot:spring-boot-dependencies:4.2.0')
+
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1'
+    implementation 'org.flywaydb:flyway-database-postgresql'
+    runtimeOnly 'org.postgresql:postgresql'
+
+    compileOnly 'org.projectlombok:lombok:1.18.48'
+    annotationProcessor 'org.projectlombok:lombok:1.18.48'
+    implementation 'org.mapstruct:mapstruct:1.6.3'
+    annotationProcessor 'org.mapstruct:mapstruct-processor:1.6.3'
+    annotationProcessor 'org.projectlombok:lombok-mapstruct-binding:0.2.0'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// Spec-first: server interfaces generated from api/openapi.yaml into build/ (never src/).
+openApiGenerate {
+    generatorName = 'spring'
+    inputSpec = layout.projectDirectory.file("api/openapi.yaml").asFile.toURI().toString()
+    outputDir = layout.buildDirectory.dir('generated/openapi').get().asFile.toString()
+    apiPackage = 'com.computrade.lite.api.generated'
+    modelPackage = 'com.computrade.lite.api.generated.model'
+    configOptions = [
+        interfaceOnly          : 'true',
+        useSpringBoot3         : 'true',
+        useTags                : 'true',
+        skipDefaultInterface   : 'true',
+        openApiNullable        : 'false',
+        documentationProvider  : 'none',
+        annotationLibrary      : 'none',
+        hideGenerationTimestamp: 'true',
+    ]
+    globalProperties = [
+        apis           : '',
+        models         : '',
+        supportingFiles: 'false',
+    ]
+}
+
+sourceSets.main.java.srcDir layout.buildDirectory.dir('generated/openapi/src/main/java')
+
+tasks.named('compileJava') {
+    dependsOn tasks.named('openApiGenerate')
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+// Serve the spec-first contract itself (copied into build output, not src/) for Swagger UI.
+tasks.named('processResources') {
+    from('api') {
+        into 'static/api-docs'
+    }
+}

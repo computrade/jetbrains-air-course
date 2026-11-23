@@ -1,0 +1,29 @@
+services:
+  postgres:
+    image: 'pgvector/pgvector:pg17'
+    container_name: computrade-lite-postgres
+    environment:
+      - 'POSTGRES_DB=computrade_lite_db'
+      - 'POSTGRES_USER=demouser'
+      - 'POSTGRES_PASSWORD=demopassword'
+    ports:
+      - "5432:5432"
+    volumes:
+      - computrade-lite-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: computrade-lite-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: adminpassword
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+volumes:
+  computrade-lite-pgdata:

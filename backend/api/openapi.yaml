@@ -1,0 +1,29 @@
+openapi: 3.1.0
+info:
+  title: Computrade Lite API
+  version: 0.0.1
+  description: Single shared contract for the Computrade Lite back end and front end.
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/ping:
+    get:
+      tags: [Ping]
+      operationId: ping
+      summary: Liveness check used to prove code generation works.
+      responses:
+        '200':
+          description: Service is up.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PingResponse'
+components:
+  schemas:
+    PingResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          examples: [ok]
