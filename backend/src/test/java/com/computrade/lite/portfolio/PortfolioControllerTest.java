@@ -1,0 +1,58 @@
+package com.computrade.lite.portfolio;
+
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.computrade.lite.api.generated.model.Portfolio;
+import com.computrade.lite.api.generated.model.PortfolioTotals;
+import com.computrade.lite.api.generated.model.Position;
+import com.computrade.lite.api.generated.model.PriceStatus;
+import java.time.OffsetDateTime;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+@WebMvcTest(PortfolioController.class)
+class PortfolioControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private PortfolioService service;
+
+    @Test
+    void returnsPortfolioWithMoneyAsTwoDecimalStrings() throws Exception {
+        Position ok = new Position("AAPL", 10, "100.00", PriceStatus.OK);
+        ok.setCurrentPrice("110.00");
+        ok.setPositionValue("1100.00");
+        ok.setPnl("100.00");
+        ok.setReturnPct("10.00");
+        Position missing = new Position("MSFT", 5, "200.00", PriceStatus.UNAVAILABLE);
+        Portfolio portfolio = new Portfolio("demo", List.of(ok, missing), "50.00",
+                new PortfolioTotals("1150.00", "100.00", 1));
+        portfolio.setPricesAsOf(OffsetDateTime.parse("2026-01-01T10:00:00Z"));
+        portfolio.setPriceWarning("1 price is unavailable and is left out of the totals.");
+        when(service.demoPortfolio()).thenReturn(portfolio);
+
+        mockMvc.perform(get("/api/portfolio"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.owner").value("demo"))
+                .andExpect(jsonPath("$.cash").value("50.00"))
+                .andExpect(jsonPath("$.positions[0].symbol").value("AAPL"))
+                .andExpect(jsonPath("$.positions[0].buyPrice").value("100.00"))
+                .andExpect(jsonPath("$.positions[0].currentPrice").value("110.00"))
+                .andExpect(jsonPath("$.positions[0].returnPct").value("10.00"))
+                .andExpect(jsonPath("$.positions[0].priceStatus").value("OK"))
+                .andExpect(jsonPath("$.positions[1].priceStatus").value("UNAVAILABLE"))
+                .andExpect(jsonPath("$.totals.totalValue").value("1150.00"))
+                .andExpect(jsonPath("$.totals.totalPnl").value("100.00"))
+                .andExpect(jsonPath("$.totals.excludedPositions").value(1))
+                .andExpect(jsonPath("$.priceWarning").value("1 price is unavailable and is left out of the totals."));
+    }
+}

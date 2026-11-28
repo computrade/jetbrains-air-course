@@ -44,3 +44,15 @@ Start everything with one script from the repo root:
 
 Or run each part yourself – see `backend/README.md` and `frontend/README.md`.
 Then open http://localhost:5173. The home page shows "Backend: ok" when everything is running.
+
+## Finnhub API key
+
+The portfolio uses live prices from [Finnhub](https://finnhub.io) (free plan). Without a key the app still starts, but every price shows as "Price unavailable".
+
+1. Get a free key at https://finnhub.io.
+2. Set the `FINNHUB_API_KEY` environment variable:
+   - Windows (PowerShell): `setx FINNHUB_API_KEY "your-key"`
+   - macOS / Linux: add `export FINNHUB_API_KEY="your-key"` to `~/.zshrc` or `~/.bashrc`
+3. Restart the IDE (and any open terminal) so it picks up the variable.
+
+Never commit the key to the repository.

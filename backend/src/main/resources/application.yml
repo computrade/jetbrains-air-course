@@ -13,6 +13,14 @@ spring:
   flyway:
     enabled: true
 
+finnhub:
+  api-key: ${FINNHUB_API_KEY:}
+  base-url: https://finnhub.io/api/v1
+  cache-ttl: 60s
+
+portfolio:
+  demo-username: demo
+
 management:
   endpoints:
     web:

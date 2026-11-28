@@ -18,8 +18,94 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PingResponse'
+  /api/portfolio:
+    get:
+      tags: [Portfolio]
+      operationId: getPortfolio
+      summary: The demo investor's portfolio valued at the latest prices.
+      responses:
+        '200':
+          description: The portfolio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Portfolio'
 components:
   schemas:
+    Money:
+      type: string
+      description: US dollars, two decimals.
+      pattern: '^-?\d+\.\d{2}$'
+      examples: ['1234.56']
+    Percent:
+      type: string
+      description: Two decimals, no % sign.
+      pattern: '^-?\d+\.\d{2}$'
+      examples: ['12.34']
+    PriceStatus:
+      type: string
+      enum: [OK, UNAVAILABLE]
+    Position:
+      type: object
+      required: [symbol, shares, buyPrice, priceStatus]
+      properties:
+        symbol:
+          type: string
+          examples: [AAPL]
+        shares:
+          type: integer
+        buyPrice:
+          $ref: '#/components/schemas/Money'
+        currentPrice:
+          description: Null when the price is unavailable.
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        positionValue:
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        pnl:
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        returnPct:
+          oneOf:
+            - $ref: '#/components/schemas/Percent'
+            - type: 'null'
+        priceStatus:
+          $ref: '#/components/schemas/PriceStatus'
+    PortfolioTotals:
+      type: object
+      required: [totalValue, totalPnl, excludedPositions]
+      properties:
+        totalValue:
+          $ref: '#/components/schemas/Money'
+        totalPnl:
+          $ref: '#/components/schemas/Money'
+        excludedPositions:
+          type: integer
+    Portfolio:
+      type: object
+      required: [owner, positions, cash, totals]
+      properties:
+        owner:
+          type: string
+          examples: [demo]
+        positions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Position'
+        cash:
+          $ref: '#/components/schemas/Money'
+        totals:
+          $ref: '#/components/schemas/PortfolioTotals'
+        pricesAsOf:
+          description: Oldest quote time used; null when no price could be loaded.
+          type: [string, 'null']
+          format: date-time
+        priceWarning:
+          type: [string, 'null']
     PingResponse:
       type: object
       required: [status]

@@ -1,0 +1,77 @@
+package com.computrade.lite.portfolio;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+import com.computrade.lite.portfolio.PortfolioCalculator.Holding;
+import com.computrade.lite.portfolio.PortfolioCalculator.Result;
+import java.math.BigDecimal;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class PortfolioCalculatorTest {
+
+    private final PortfolioCalculator calculator = new PortfolioCalculator();
+
+    private static BigDecimal d(String value) {
+        return new BigDecimal(value);
+    }
+
+    @Test
+    void computesValuePnlReturnAndTotalsToTheCent() {
+        Result r = calculator.calculate(List.of(
+                new Holding("AAPL", 58, d("172.40"), d("180.10")),
+                new Holding("KO", 163, d("61.35"), d("60.00"))), d("5250.00"));
+
+        assertEquals("10445.80", r.positions().get(0).positionValue().toPlainString());
+        assertEquals("446.60", r.positions().get(0).pnl().toPlainString());
+        assertEquals("4.47", r.positions().get(0).returnPct().toPlainString());
+        assertEquals("9780.00", r.positions().get(1).positionValue().toPlainString());
+        assertEquals("-220.05", r.positions().get(1).pnl().toPlainString());
+        assertEquals("-2.20", r.positions().get(1).returnPct().toPlainString());
+        assertEquals("25475.80", r.totalValue().toPlainString());
+        assertEquals("226.55", r.totalPnl().toPlainString());
+        assertEquals(0, r.excludedPositions());
+    }
+
+    @Test
+    void roundsReturnHalfUp() {
+        // pnl 1.00 on cost 8.00 -> 12.5 -> 12.50; pnl 1.00 on cost 24.00 -> 4.1666 -> 4.17
+        Result r = calculator.calculate(List.of(
+                new Holding("A", 1, d("8.00"), d("9.00")),
+                new Holding("B", 1, d("24.00"), d("25.00"))), BigDecimal.ZERO);
+        assertEquals("12.50", r.positions().get(0).returnPct().toPlainString());
+        assertEquals("4.17", r.positions().get(1).returnPct().toPlainString());
+
+        Result half = calculator.calculate(List.of(new Holding("C", 1, d("400.00"), d("401.00"))), BigDecimal.ZERO);
+        assertEquals("0.25", half.positions().get(0).returnPct().toPlainString());
+        Result tie = calculator.calculate(List.of(new Holding("D", 1, d("800.00"), d("801.00"))), BigDecimal.ZERO);
+        assertEquals("0.13", tie.positions().get(0).returnPct().toPlainString());
+    }
+
+    @Test
+    void leavesUnavailablePositionOutOfTotalsAndCountsIt() {
+        Result r = calculator.calculate(List.of(
+                new Holding("AAPL", 10, d("100.00"), d("110.00")),
+                new Holding("MSFT", 5, d("200.00"), null)), d("50.00"));
+
+        assertNull(r.positions().get(1).currentPrice());
+        assertNull(r.positions().get(1).positionValue());
+        assertNull(r.positions().get(1).pnl());
+        assertNull(r.positions().get(1).returnPct());
+        assertEquals("1150.00", r.totalValue().toPlainString());
+        assertEquals("100.00", r.totalPnl().toPlainString());
+        assertEquals(1, r.excludedPositions());
+    }
+
+    @Test
+    void totalsAreCashOnlyWhenEveryPriceIsMissing() {
+        Result r = calculator.calculate(List.of(
+                new Holding("AAPL", 10, d("100.00"), null),
+                new Holding("MSFT", 5, d("200.00"), null)), d("2000.00"));
+
+        assertEquals("2000.00", r.totalValue().toPlainString());
+        assertEquals("0.00", r.totalPnl().toPlainString());
+        assertEquals(2, r.excludedPositions());
+    }
+}
