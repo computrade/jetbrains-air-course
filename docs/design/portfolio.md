@@ -1,7 +1,7 @@
 # Design: Portfolio (R2 + R3)
 
 **Status:** In review  <!-- Draft → In review → Approved -->
-**Approved by:** <architect>, <date>  <!-- filled in only at approval -->
+**Approved by:** Yuval Ishay, 28-Nov-26  <!-- filled in only at approval -->
 **Requirements:** [R2 Portfolio page, R3 Prices, R4 Demo data, R5 Language and currency](../requirements.md). R1 (login) is a separate design.
 **Branch:** `v1-home` → `portfolio-api` (back end) → `portfolio-page` (front end)
 
@@ -186,4 +186,4 @@ portfolio:
 | Date | Who | Change |
 | --- | --- | --- |
 | 2026-11-28 | AI agent, with the architect | First draft from `docs/requirements.md` and `docs/design/TEMPLATE.md` |
-| | | |
+| 2026-11-28 | Yuval Ishay | Approved |
