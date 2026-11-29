@@ -179,7 +179,7 @@ portfolio:
 
 ## 14. Open questions
 
-- **Front-end routing:** the app has no router yet. Suggested answer: add React Router with an exact version, one route `/portfolio`. (Architect)
+- **Front-end routing:** the app has no router yet. Suggested answer: add React Router with an exact version, one route `/portfolio`. answer: Answered: add React Router with an exact version, one route `/portfolio`.
 
 ## 15. Review log
 
@@ -187,3 +187,4 @@ portfolio:
 | --- | --- | --- |
 | 2026-11-28 | AI agent, with the architect | First draft from `docs/requirements.md` and `docs/design/TEMPLATE.md` |
 | 2026-11-28 | Yuval Ishay | Review and approved. |
+| 2026-11-29 | Yuval Ishay | React Router with an exact version. |
