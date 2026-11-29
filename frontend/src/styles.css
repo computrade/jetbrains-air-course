@@ -107,3 +107,80 @@ h1 {
 .status-card > p:last-child {
   margin-bottom: 0;
 }
+
+.portfolio-link {
+  color: #2563eb;
+  font-weight: 700;
+}
+
+.portfolio-page {
+  width: min(100%, 60rem);
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.portfolio-page h1 {
+  padding-bottom: 0.75rem;
+  font-size: 1.75rem;
+}
+
+.portfolio-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.portfolio-table th,
+.portfolio-table td {
+  padding: 0.75rem 1rem;
+  border: 1px solid #e3e7eb;
+  text-align: right;
+  font-weight: 400;
+}
+
+.portfolio-table th.text {
+  text-align: left;
+}
+
+.portfolio-table thead th {
+  background: #e9f1ed;
+  border-bottom: 2px solid #217346;
+  font-weight: 700;
+}
+
+.portfolio-table tfoot th,
+.portfolio-table tfoot td {
+  border-top: 3px solid #444;
+  background: #f6f6f6;
+  font-weight: 700;
+}
+
+.portfolio-table tbody th {
+  font-weight: 400;
+}
+
+.portfolio-table .gain {
+  color: #1a9c3c;
+}
+
+.portfolio-table .loss {
+  color: #d62828;
+}
+
+.portfolio-table .unavailable {
+  color: #526170;
+  font-style: italic;
+}
+
+.price-warning {
+  padding: 0.75rem 1rem;
+  border: 1px solid #f0c36d;
+  border-radius: 0.5rem;
+  background: #fff8e6;
+}
+
+.prices-as-of {
+  color: #526170;
+  font-size: 0.875rem;
+}
