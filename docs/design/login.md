@@ -78,6 +78,8 @@ New package `com.computrade.lite.auth`:
   - Public: `GET /api/ping`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`, `/actuator/health`, `/actuator/info`, Swagger UI (`/swagger-ui/**`, `/swagger-ui.html`) and the contract it shows (`/api-docs/**`, `/v3/api-docs/**`).
   - Everything else needs a logged-in user, including `/api/portfolio`.
   - CSRF on, with the single-page-app setup (D3).
+  - Error dispatches are public (`dispatcherTypeMatchers(DispatcherType.ERROR)`), so a request rejected by CSRF shows its real status (`403`) instead of an empty `401` from Spring's `/error` page.
+  - Swagger UI sends the CSRF token too: `springdoc.swagger-ui.csrf.enabled: true` in `application.yml`, so it reads the `XSRF-TOKEN` cookie and sends `X-XSRF-TOKEN`; call `GET /api/auth/me` first to get the cookie. CSRF stays on for the login (D3 unchanged).
   - Unauthenticated requests answer `401` (D7); no form login, no HTTP Basic, no default login page.
   - Session fixation protection on (the default): a new session ID after login.
   - A `BCryptPasswordEncoder` bean and an `AuthenticationManager` built from the user details service.
@@ -167,3 +169,4 @@ New package `com.computrade.lite.auth`:
 | --- | --- | --- |
 | 2026-11-30 | AI agent, with the architect | First draft from `docs/requirements.md` and `docs/design/TEMPLATE.md` |
 | 2026-11-30 | Yuval Ishay | Approved design |
+| 2026-11-30 | Yuval Ishay | Found in Swagger during the back-end session: error dispatches public, and Swagger UI sends the CSRF token through springdoc. D3 unchanged. |
