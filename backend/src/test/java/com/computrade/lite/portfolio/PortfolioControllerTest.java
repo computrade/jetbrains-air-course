@@ -1,11 +1,14 @@
 package com.computrade.lite.portfolio;
 
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.computrade.lite.api.generated.model.Portfolio;
+import com.computrade.lite.auth.SecurityConfig;
 import com.computrade.lite.api.generated.model.PortfolioTotals;
 import com.computrade.lite.api.generated.model.Position;
 import com.computrade.lite.api.generated.model.PriceStatus;
@@ -14,10 +17,13 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(PortfolioController.class)
+@Import(SecurityConfig.class)
 class PortfolioControllerTest {
 
     @Autowired
@@ -25,6 +31,15 @@ class PortfolioControllerTest {
 
     @MockitoBean
     private PortfolioService service;
+
+    @MockitoBean
+    private UserDetailsService userDetailsService;
+
+    @Test
+    void loggedOutGets401() throws Exception {
+        mockMvc.perform(get("/api/portfolio"))
+                .andExpect(status().isUnauthorized());
+    }
 
     @Test
     void returnsPortfolioWithMoneyAsTwoDecimalStrings() throws Exception {
@@ -38,9 +53,9 @@ class PortfolioControllerTest {
                 new PortfolioTotals("1150.00", "100.00", 1));
         portfolio.setPricesAsOf(OffsetDateTime.parse("2026-01-01T10:00:00Z"));
         portfolio.setPriceWarning("1 price is unavailable and is left out of the totals.");
-        when(service.demoPortfolio()).thenReturn(portfolio);
+        when(service.portfolioFor("demo")).thenReturn(portfolio);
 
-        mockMvc.perform(get("/api/portfolio"))
+        mockMvc.perform(get("/api/portfolio").with(user("demo")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.owner").value("demo"))
                 .andExpect(jsonPath("$.cash").value("50.00"))
@@ -54,5 +69,6 @@ class PortfolioControllerTest {
                 .andExpect(jsonPath("$.totals.totalPnl").value("100.00"))
                 .andExpect(jsonPath("$.totals.excludedPositions").value(1))
                 .andExpect(jsonPath("$.priceWarning").value("1 price is unavailable and is left out of the totals."));
+        verify(service).portfolioFor("demo");
     }
 }

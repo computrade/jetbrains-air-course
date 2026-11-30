@@ -16,7 +16,6 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,21 +27,19 @@ public class PortfolioService {
     private final CashAccountRepository cashAccounts;
     private final PriceService prices;
     private final PortfolioCalculator calculator = new PortfolioCalculator();
-    private final String demoUsername;
 
     public PortfolioService(UserRepository users, PositionRepository positions, CashAccountRepository cashAccounts,
-                            PriceService prices, @Value("${portfolio.demo-username}") String demoUsername) {
+                            PriceService prices) {
         this.users = users;
         this.positions = positions;
         this.cashAccounts = cashAccounts;
         this.prices = prices;
-        this.demoUsername = demoUsername;
     }
 
     @Transactional(readOnly = true)
-    public Portfolio demoPortfolio() {
-        UserEntity user = users.findByUsername(demoUsername)
-                .orElseThrow(() -> new IllegalStateException("Demo user not found: " + demoUsername));
+    public Portfolio portfolioFor(String username) {
+        UserEntity user = users.findByUsername(username)
+                .orElseThrow(() -> new IllegalStateException("User not found: " + username));
         BigDecimal cash = cashAccounts.findById(user.getId())
                 .map(CashAccountEntity::getBalance)
                 .orElse(BigDecimal.ZERO);

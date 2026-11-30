@@ -3,6 +3,7 @@ package com.computrade.lite.portfolio;
 import com.computrade.lite.api.generated.PortfolioApi;
 import com.computrade.lite.api.generated.model.Portfolio;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -16,6 +17,7 @@ public class PortfolioController implements PortfolioApi {
 
     @Override
     public ResponseEntity<Portfolio> getPortfolio() {
-        return ResponseEntity.ok(service.demoPortfolio());
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        return ResponseEntity.ok(service.portfolioFor(username));
     }
 }
