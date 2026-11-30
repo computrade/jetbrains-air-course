@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Stops the whole stack: Vite frontend (5173), Spring Boot backend (8080), Postgres/pgAdmin (docker compose).
-# Usage:  ./stop-all.sh            (macOS/Linux; or double-click stop-all.command on macOS)
-#         ./stop-all.sh --remove-data   also deletes the database volume (docker compose down -v)
+# Stops the Vite frontend (5173) and the Spring Boot backend (8080).
+# The database containers (Postgres, pgAdmin) are left running, so the next start-all is quick.
+# Usage:  ./stop-all.sh                  (macOS/Linux; or double-click stop-all.command on macOS)
+#         ./stop-all.sh --stop-database  also stops the database containers (docker compose down)
+#         ./stop-all.sh --remove-data    also stops them and deletes the database volume (docker compose down -v)
 
 set -u
 
@@ -50,7 +52,9 @@ if [ -f "$BACKEND/gradlew" ]; then
     (cd "$BACKEND" && bash ./gradlew --stop >/dev/null 2>&1) || true
 fi
 
-if command -v docker >/dev/null 2>&1; then
+if [ "${1:-}" != "--stop-database" ] && [ "${1:-}" != "--remove-data" ]; then
+    cyan "Database containers left running (use --stop-database to stop them)."
+elif command -v docker >/dev/null 2>&1; then
     cyan "Stopping database (docker compose down)..."
     down_args=()
     if [ "${1:-}" = "--remove-data" ]; then down_args=(-v); fi
@@ -60,4 +64,4 @@ else
     echo "WARNING: 'docker' was not found on PATH; database containers were not stopped." >&2
 fi
 
-cyan "All stopped."
+cyan "Done."
