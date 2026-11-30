@@ -1,8 +1,10 @@
-# Stops the whole stack: Vite frontend (5173), Spring Boot backend (8080), Postgres/pgAdmin (docker compose).
-# Usage:  .\stop-all.ps1          (or double-click stop-all.bat)
-# Add -RemoveData to also delete the database volume (docker compose down -v).
+# Stops the Vite frontend (5173) and the Spring Boot backend (8080).
+# The database containers (Postgres, pgAdmin) are left running, so the next start-all is quick.
+# Usage:  .\stop-all.ps1                 (or double-click stop-all.bat)
+#         .\stop-all.ps1 -StopDatabase   also stops the database containers (docker compose down)
+#         .\stop-all.ps1 -RemoveData     also stops them and deletes the database volume (docker compose down -v)
 
-param([switch]$RemoveData)
+param([switch]$StopDatabase, [switch]$RemoveData)
 
 $ErrorActionPreference = 'Continue'
 $root    = Split-Path -Parent $PSScriptRoot
@@ -29,7 +31,9 @@ Write-Host '==> Stopping Gradle daemons...' -ForegroundColor Cyan
 Push-Location $backend
 try { & (Join-Path $backend 'gradlew.bat') --stop | Out-Null } catch { } finally { Pop-Location }
 
-if (Get-Command docker -ErrorAction SilentlyContinue) {
+if (-not ($StopDatabase -or $RemoveData)) {
+    Write-Host '==> Database containers left running (use -StopDatabase to stop them).' -ForegroundColor Cyan
+} elseif (Get-Command docker -ErrorAction SilentlyContinue) {
     Write-Host '==> Stopping database (docker compose down)...' -ForegroundColor Cyan
     Push-Location $backend
     try {
@@ -40,4 +44,4 @@ if (Get-Command docker -ErrorAction SilentlyContinue) {
     Write-Warning "'docker' was not found on PATH; database containers were not stopped."
 }
 
-Write-Host '==> All stopped.' -ForegroundColor Green
+Write-Host '==> Done.' -ForegroundColor Green
