@@ -1,7 +1,7 @@
 # Design: Login (R1)
 
-**Status:** In review  <!-- Draft → In review → Approved -->
-**Approved by:** <architect>, <date>  <!-- filled in only at approval -->
+**Status:** Approved
+**Approved by:** Yuval Ishay, 2026-11-30
 **Requirements:** [R1 Log in and log out](../requirements.md), and the first rule of [R2](../requirements.md): an investor sees only their own portfolio, never another investor's.
 **Branch:** `portfolio-page` → `login` (back-end session, then front-end session)
 
@@ -157,10 +157,13 @@ New package `com.computrade.lite.auth`:
 
 ## 14. Open questions
 
-- **`investor2`'s password:** R1 gives `demo` / `demo123` but no password for `investor2`. Suggested answer: `investor123`, with the same rules as `demo`'s (demo only, stored as a BCrypt hash).
+- **`investor2`'s password:** R1 gives `demo` / `demo123` but no password for `investor2`. 
+- Answer: `investor123`, with the same rules as `demo`'s (demo only, stored as a BCrypt hash).
+  
 
 ## 15. Review log
 
 | Date | Who | Change |
 | --- | --- | --- |
 | 2026-11-30 | AI agent, with the architect | First draft from `docs/requirements.md` and `docs/design/TEMPLATE.md` |
+| 2026-11-30 | Yuval Ishay | Approved design |
