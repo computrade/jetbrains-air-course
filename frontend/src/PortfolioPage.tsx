@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { apiClient } from './api/client';
+import { useAuth } from './auth/AuthContext';
 import type { components } from './api/generated/schema';
 import { formatMoney, formatPercent, signClass } from './format';
 
@@ -13,14 +14,20 @@ type PortfolioState =
 
 function PortfolioPage() {
   const [state, setState] = useState<PortfolioState>({ kind: 'loading' });
+  const { markLoggedOut } = useAuth();
 
   useEffect(() => {
     let active = true;
 
     void apiClient
       .GET('/portfolio')
-      .then(({ data, error }) => {
+      .then(({ data, error, response }) => {
         if (!active) {
+          return;
+        }
+
+        if (response.status === 401) {
+          markLoggedOut();
           return;
         }
 
@@ -40,7 +47,7 @@ function PortfolioPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [markLoggedOut]);
 
   return (
     <main className="portfolio-page">

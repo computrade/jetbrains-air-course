@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { apiClient } from './api/client';
+import { useAuth } from './auth/AuthContext';
 import airLogo from './assets/images/Air-logo.png';
 import computradeLogo from './assets/images/computrade logo big.jpg';
 import humanCentricVideo from './assets/video/HumanCentric.mp4';
@@ -10,6 +11,8 @@ type PingState =
 
 function Home() {
   const [pingState, setPingState] = useState<PingState>({ kind: 'loading' });
+  const { state: auth, logout } = useAuth();
+  const navigate = useNavigate();
 
   useEffect(() => {
     let active = true;
@@ -57,6 +60,29 @@ function Home() {
           JetBrains Air: Work with Parallel AI Agents in IntelliJ (Claude Code,
           Codex, Junie)
         </p>
+        {auth.kind === 'loggedOut' && (
+          <p>
+            <button
+              className="primary-button"
+              type="button"
+              onClick={() => void navigate('/login')}
+            >
+              Log in
+            </button>
+          </p>
+        )}
+        {auth.kind === 'loggedIn' && (
+          <p className="user-bar">
+            <span className="user-name">{auth.user.displayName}</span>
+            <button
+              className="secondary-button"
+              type="button"
+              onClick={() => void logout()}
+            >
+              Log out
+            </button>
+          </p>
+        )}
         <p>
           <Link className="portfolio-link" to="/portfolio">
             My portfolio

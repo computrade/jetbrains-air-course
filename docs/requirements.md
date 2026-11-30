@@ -14,7 +14,8 @@ This file says **what** the app must do and how it should look, in business term
 - Investors log in with a username and a password. A wrong username or password shows "Invalid username or password", and never says which of the two was wrong.
 - Passwords must be stored safely: nobody, including us, can read them.
 - The home page is open to everyone. Logged out, it shows a **Log in** button; logged in, it shows the investor's name and a **Log out** button.
-- Opening the portfolio page while logged out goes to the login page, and back to the portfolio after logging in.
+- Opening the portfolio page while logged out goes to the login page. After logging in, the investor goes straight to their portfolio.
+- The login page looks like the rest of the app (same style as the home page).
 - **Log out** ends the visit and returns to the home page.
 
 ### R2. Portfolio page

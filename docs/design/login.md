@@ -97,7 +97,7 @@ New package `com.computrade.lite.auth`:
 - Regenerate the typed client (`npm run generate:api`).
 - `src/api/client.ts`: a client middleware that reads the `XSRF-TOKEN` cookie and sends it as the `X-XSRF-TOKEN` header on `POST`, `PUT`, `PATCH` and `DELETE` (D3). Requests stay same-origin through the Vite proxy, so the browser sends the cookies by itself.
 - An auth context (`src/auth/`) that calls `GET /auth/me` when the app starts and holds one of: loading, logged out, or logged in with `CurrentUser`. It offers `login(username, password)` and `logout()`.
-- A **login page** at `/login`: Username, Password (a password field), and a **Log in** button. A `401` shows "Invalid username or password" and clears the password field. After a successful login it goes to `next` if that is a path inside the app (it must start with a single `/`), otherwise to the home page.
+- A **login page** at `/login`: Username, Password (a password field), and a **Log in** button. A `401` shows "Invalid username or password" and clears the password field. After a successful login it goes to `next` if that is a path inside the app (it must start with a single `/`), otherwise to the portfolio page. It uses the app's existing styles, like the home page.
 - A route guard around `/portfolio`: while loading it shows nothing; logged out, it goes to `/login?next=/portfolio`.
 - The **home page**: logged out, a **Log in** button that opens `/login`; logged in, the investor's display name and a **Log out** button. Log out calls `POST /auth/logout` and returns to the home page, logged out. The My portfolio link stays.
 - The portfolio page: a `401` (for example after the server restarts) is treated as logged out and goes to the login page.
@@ -129,7 +129,7 @@ New package `com.computrade.lite.auth`:
 - `AuthControllerTest` (web slice with the security configuration): a correct login returns `200` and the user; a wrong password and an unknown username both return `401` with the same message; `GET /api/auth/me` returns `401` logged out and the user logged in; logout returns `204`, after which `me` is `401`; a login without the CSRF token returns `403`.
 - `PortfolioControllerTest` (updated): logged out, `401`; logged in as a test user, the service is called with that username.
 - `DatabaseUserDetailsServiceTest` (unit, mocked repository): a known user comes back with their hash; an unknown username throws `UsernameNotFoundException`.
-- Front end (Vitest + Testing Library, mocked client): the login page shows "Invalid username or password" on `401`; a successful login goes to `next`; an outside `next` (for example `//evil.com`) goes to the home page; the route guard sends a logged-out visitor to `/login?next=/portfolio`; the home page shows Log in logged out and the name and Log out logged in; the client middleware adds `X-XSRF-TOKEN` to a `POST` and not to a `GET`.
+- Front end (Vitest + Testing Library, mocked client): the login page shows "Invalid username or password" on `401`; a successful login goes to `next`; an outside `next` (for example `//evil.com`) or no `next` goes to the portfolio page; the route guard sends a logged-out visitor to `/login?next=/portfolio`; the home page shows Log in logged out and the name and Log out logged in; the client middleware adds `X-XSRF-TOKEN` to a `POST` and not to a `GET`.
 - No test calls Finnhub or needs `FINNHUB_API_KEY`; no test needs the real database.
 
 ## 12. Standing rules
@@ -170,3 +170,4 @@ New package `com.computrade.lite.auth`:
 | 2026-11-30 | AI agent, with the architect | First draft from `docs/requirements.md` and `docs/design/TEMPLATE.md` |
 | 2026-11-30 | Yuval Ishay | Approved design |
 | 2026-11-30 | Yuval Ishay | Found in Swagger during the back-end session: error dispatches public, and Swagger UI sends the CSRF token through springdoc. D3 unchanged. |
+| 2026-11-30 | Yuval Ishay | Found while testing the front end, agreed with Dana (R1 updated): after login, go to the portfolio page by default; the login page uses the app's existing styles. |

@@ -1,5 +1,5 @@
-import { render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import { createWrapper, loggedInState, makeAuth } from './test/authWrapper';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PortfolioPage from './PortfolioPage';
 import { apiClient } from './api/client';
@@ -50,8 +50,10 @@ const portfolio = {
   priceWarning: '1 price is unavailable and is left out of the totals.',
 };
 
-function renderPage() {
-  render(<PortfolioPage />, { wrapper: MemoryRouter });
+function renderPage(markLoggedOut = () => {}) {
+  render(<PortfolioPage />, {
+    wrapper: createWrapper(makeAuth(loggedInState, { markLoggedOut })),
+  });
 }
 
 describe('portfolio page', () => {
@@ -130,6 +132,16 @@ describe('portfolio page', () => {
       '1 price is unavailable and is left out of the totals.',
     );
     expect(screen.getByText(/^Prices as of /)).toBeInTheDocument();
+  });
+
+  it('treats a 401 as logged out', async () => {
+    vi.mocked(apiClient.GET).mockResolvedValue({
+      data: undefined,
+      response: new Response(null, { status: 401 }),
+    } as never);
+    const markLoggedOut = vi.fn();
+    renderPage(markLoggedOut);
+    await waitFor(() => expect(markLoggedOut).toHaveBeenCalled());
   });
 
   it('shows an error when the request fails', async () => {
