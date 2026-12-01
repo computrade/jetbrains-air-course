@@ -47,3 +47,15 @@ This file says **what** the app must do and how it should look, in business term
 ### Out of scope for Release 1
 
 Registration, password reset, buying and selling, charts, deposits.
+
+
+## US-1 Summary cards
+
+Dana: "I don't want to add up the rows myself. I want to see at a glance how my whole portfolio is doing."
+
+- Six cards above the portfolio table: Total value, Invested, P&L ($), Return (%), Best performer, Worst performer.
+- Total value = the positions' value plus cash. Invested = the sum of shares × buy price.
+- Best and worst performer by return (%), with the symbol and the %.
+- A stock with "Price unavailable" is left out of the totals, as in the table.
+- All money math in the back end; the browser only shows it. US dollars, green for gains, red for losses.
+- Each investor sees only their own numbers.
