@@ -166,6 +166,12 @@ components:
           oneOf:
             - $ref: '#/components/schemas/Percent'
             - type: 'null'
+        portfolioPct:
+          description: >-
+            Position value ÷ total value × 100. Null when the price is unavailable or the total value is zero.
+          oneOf:
+            - $ref: '#/components/schemas/Percent'
+            - type: 'null'
         priceStatus:
           $ref: '#/components/schemas/PriceStatus'
     PortfolioTotals:
@@ -178,8 +184,15 @@ components:
           $ref: '#/components/schemas/Money'
         excludedPositions:
           type: integer
+        totalPct:
+          description: '"100.00"; null when the total value is zero.'
+          oneOf:
+            - $ref: '#/components/schemas/Percent'
+            - type: 'null'
     Portfolio:
       type: object
+      description: >-
+        The priced positions' portfolioPct and cashPct add up to exactly totals.totalPct.
       required: [owner, positions, cash, totals]
       properties:
         owner:
@@ -191,6 +204,11 @@ components:
             $ref: '#/components/schemas/Position'
         cash:
           $ref: '#/components/schemas/Money'
+        cashPct:
+          description: Cash ÷ total value × 100. Null when the total value is zero.
+          oneOf:
+            - $ref: '#/components/schemas/Percent'
+            - type: 'null'
         totals:
           $ref: '#/components/schemas/PortfolioTotals'
         pricesAsOf:

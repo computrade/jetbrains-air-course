@@ -132,6 +132,7 @@ function PortfolioTable({ portfolio }: { portfolio: Portfolio }) {
             <th scope="col">Position value</th>
             <th scope="col">P&amp;L ($)</th>
             <th scope="col">Return (%)</th>
+            <th scope="col">% of portfolio</th>
           </tr>
         </thead>
         <tbody>
@@ -178,6 +179,11 @@ function PortfolioTable({ portfolio }: { portfolio: Portfolio }) {
                     ? formatPercent(position.returnPct)
                     : ''}
                 </td>
+                <td>
+                  {!unavailable && position.portfolioPct != null
+                    ? formatPercent(position.portfolioPct)
+                    : ''}
+                </td>
               </tr>
             );
           })}
@@ -191,6 +197,11 @@ function PortfolioTable({ portfolio }: { portfolio: Portfolio }) {
             <td>{formatMoney(cash)}</td>
             <td />
             <td />
+            <td>
+              {portfolio.cashPct != null
+                ? formatPercent(portfolio.cashPct)
+                : ''}
+            </td>
           </tr>
         </tbody>
         <tfoot>
@@ -206,6 +217,9 @@ function PortfolioTable({ portfolio }: { portfolio: Portfolio }) {
               {formatMoney(totals.totalPnl)}
             </td>
             <td />
+            <td>
+              {totals.totalPct != null ? formatPercent(totals.totalPct) : ''}
+            </td>
           </tr>
         </tfoot>
       </table>

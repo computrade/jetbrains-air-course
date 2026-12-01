@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.computrade.lite.api.generated.model.Portfolio;
 import com.computrade.lite.api.generated.model.PortfolioSummary;
 import com.computrade.lite.prices.PriceService;
 import com.computrade.lite.prices.Quote;
@@ -66,6 +67,42 @@ class PortfolioServiceTest {
         assertEquals("-5.00", s.getWorstPerformer().getReturnPct());
         assertEquals(1, s.getExcludedPositions());
         assertEquals(OffsetDateTime.parse("2026-01-01T10:00:00Z"), s.getPricesAsOf());
+    }
+
+    @Test
+    void mapsAllocationToTwoDecimalStringsAndLeavesUnpricedUnset() {
+        List<PositionEntity> rows = List.of(
+                position("AAPL", 10, "100"), position("KO", 10, "100"), position("MSFT", 5, "200"));
+        when(positions.findByUserIdOrderBySymbolAsc(1L)).thenReturn(rows);
+        Instant t = Instant.parse("2026-01-01T10:00:00Z");
+        when(prices.latest("AAPL")).thenReturn(Optional.of(new Quote(new BigDecimal("110"), t)));
+        when(prices.latest("KO")).thenReturn(Optional.of(new Quote(new BigDecimal("95"), t)));
+        when(prices.latest("MSFT")).thenReturn(Optional.empty());
+
+        Portfolio p = service.portfolioFor("demo");
+
+        // total 2100.00: cut shares 52.38, 45.23, 2.38 = 99.99; the missing 0.01 goes to KO (largest remainder)
+        assertEquals("52.38", p.getPositions().get(0).getPortfolioPct());
+        assertEquals("45.24", p.getPositions().get(1).getPortfolioPct());
+        assertNull(p.getPositions().get(2).getPortfolioPct());
+        assertEquals("2.38", p.getCashPct());
+        assertEquals("100.00", p.getTotals().getTotalPct());
+    }
+
+    @Test
+    void allocationIsUnsetWhenTotalValueIsZero() {
+        CashAccountEntity zero = mock(CashAccountEntity.class);
+        when(zero.getBalance()).thenReturn(BigDecimal.ZERO);
+        when(cashAccounts.findById(1L)).thenReturn(Optional.of(zero));
+        List<PositionEntity> rows = List.of(position("AAPL", 10, "100"));
+        when(positions.findByUserIdOrderBySymbolAsc(1L)).thenReturn(rows);
+        when(prices.latest("AAPL")).thenReturn(Optional.empty());
+
+        Portfolio p = service.portfolioFor("demo");
+
+        assertNull(p.getPositions().get(0).getPortfolioPct());
+        assertNull(p.getCashPct());
+        assertNull(p.getTotals().getTotalPct());
     }
 
     @Test

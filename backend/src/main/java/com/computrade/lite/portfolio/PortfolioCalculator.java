@@ -19,7 +19,8 @@ public class PortfolioCalculator {
 
     /** Priced fields are null when the price is unavailable. */
     public record PricedPosition(String symbol, int shares, BigDecimal buyPrice, BigDecimal currentPrice,
-                                 BigDecimal positionValue, BigDecimal pnl, BigDecimal returnPct) {
+                                 BigDecimal positionValue, BigDecimal pnl, BigDecimal returnPct,
+                                 BigDecimal portfolioPct) {
 
         public boolean priced() {
             return currentPrice != null;
@@ -27,7 +28,7 @@ public class PortfolioCalculator {
     }
 
     public record Result(List<PricedPosition> positions, BigDecimal cash, BigDecimal totalValue,
-                         BigDecimal totalPnl, int excludedPositions) {
+                         BigDecimal totalPnl, int excludedPositions, BigDecimal cashPct, BigDecimal totalPct) {
     }
 
     public record Performer(String symbol, BigDecimal returnPct) {
@@ -83,7 +84,7 @@ public class PortfolioCalculator {
             BigDecimal buyPrice = money(h.buyPrice());
             if (h.currentPrice() == null) {
                 excluded++;
-                positions.add(new PricedPosition(h.symbol(), h.shares(), buyPrice, null, null, null, null));
+                positions.add(new PricedPosition(h.symbol(), h.shares(), buyPrice, null, null, null, null, null));
                 continue;
             }
             BigDecimal shares = BigDecimal.valueOf(h.shares());
@@ -94,9 +95,61 @@ public class PortfolioCalculator {
             BigDecimal returnPct = pnl.multiply(HUNDRED).divide(cost, 2, RoundingMode.HALF_UP);
             totalValue = totalValue.add(value);
             totalPnl = totalPnl.add(pnl);
-            positions.add(new PricedPosition(h.symbol(), h.shares(), buyPrice, currentPrice, value, pnl, returnPct));
+            positions.add(new PricedPosition(h.symbol(), h.shares(), buyPrice, currentPrice, value, pnl, returnPct, null));
         }
-        return new Result(positions, cashValue, totalValue, totalPnl, excluded);
+        return allocate(positions, cashValue, totalValue, totalPnl, excluded);
+    }
+
+    /**
+     * % of portfolio by the largest-remainder method: shares are cut to two decimals, then the missing hundredths
+     * go one each to the rows with the largest cut-off remainder (ties: earlier row, Cash last), so the rows add up
+     * to exactly 100.00. Everything is null when the total value is zero.
+     */
+    private static Result allocate(List<PricedPosition> positions, BigDecimal cash, BigDecimal totalValue,
+                                   BigDecimal totalPnl, int excluded) {
+        if (totalValue.signum() <= 0) {
+            return new Result(positions, cash, totalValue, totalPnl, excluded, null, null);
+        }
+        // Rows: priced positions in order, then Cash.
+        List<Integer> rowOf = new ArrayList<>();
+        List<BigDecimal> values = new ArrayList<>();
+        for (int i = 0; i < positions.size(); i++) {
+            if (positions.get(i).priced()) {
+                rowOf.add(i);
+                values.add(positions.get(i).positionValue());
+            }
+        }
+        values.add(cash);
+        int n = values.size();
+
+        BigDecimal[] cut = new BigDecimal[n];
+        BigDecimal[] remainder = new BigDecimal[n];
+        long cutHundredths = 0;
+        for (int i = 0; i < n; i++) {
+            BigDecimal exact = values.get(i).multiply(HUNDRED).divide(totalValue, 10, RoundingMode.DOWN);
+            cut[i] = exact.setScale(2, RoundingMode.DOWN);
+            remainder[i] = exact.subtract(cut[i]);
+            cutHundredths += cut[i].movePointRight(2).longValueExact();
+        }
+        long missing = Math.min(10000 - cutHundredths, n);
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            order.add(i);
+        }
+        order.sort((a, b) -> remainder[b].compareTo(remainder[a])); // stable: ties keep row order
+        BigDecimal cent = new BigDecimal("0.01");
+        for (int k = 0; k < missing; k++) {
+            int row = order.get(k);
+            cut[row] = cut[row].add(cent);
+        }
+
+        List<PricedPosition> result = new ArrayList<>(positions);
+        for (int k = 0; k < rowOf.size(); k++) {
+            PricedPosition p = positions.get(rowOf.get(k));
+            result.set(rowOf.get(k), new PricedPosition(p.symbol(), p.shares(), p.buyPrice(), p.currentPrice(),
+                    p.positionValue(), p.pnl(), p.returnPct(), cut[k]));
+        }
+        return new Result(result, cash, totalValue, totalPnl, excluded, cut[n - 1], new BigDecimal("100.00"));
     }
 
     private static BigDecimal money(BigDecimal value) {

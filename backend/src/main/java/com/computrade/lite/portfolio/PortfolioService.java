@@ -95,7 +95,13 @@ public class PortfolioService {
         List<Position> rows = result.positions().stream().map(PortfolioService::toPosition).toList();
         PortfolioTotals totals = new PortfolioTotals(
                 result.totalValue().toPlainString(), result.totalPnl().toPlainString(), result.excludedPositions());
+        if (result.totalPct() != null) {
+            totals.setTotalPct(result.totalPct().toPlainString());
+        }
         Portfolio portfolio = new Portfolio(owner, rows, result.cash().toPlainString(), totals);
+        if (result.cashPct() != null) {
+            portfolio.setCashPct(result.cashPct().toPlainString());
+        }
         portfolio.setPricesAsOf(oldest == null ? null : OffsetDateTime.ofInstant(oldest, ZoneOffset.UTC));
         int excluded = result.excludedPositions();
         if (excluded > 0) {
@@ -114,6 +120,9 @@ public class PortfolioService {
             position.setPositionValue(p.positionValue().toPlainString());
             position.setPnl(p.pnl().toPlainString());
             position.setReturnPct(p.returnPct().toPlainString());
+            if (p.portfolioPct() != null) {
+                position.setPortfolioPct(p.portfolioPct().toPlainString());
+            }
         }
         return position;
     }
