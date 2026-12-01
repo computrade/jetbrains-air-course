@@ -60,3 +60,24 @@ Dana: "I don't want to add up the rows myself. I want to see at a glance how my 
 - A stock with "Price unavailable" is left out of the totals, as in the table.
 - All money math in the back end; the browser only shows it. US dollars, green for gains, red for losses.
 - Each investor sees only their own numbers.
+
+## US-2 Daily change
+
+Dana: "The table tells me how I'm doing since I bought. I also want to see how each stock moved today."
+
+- A new column in the portfolio table, Daily change, after Return (%).
+- For each stock: how much its value moved since the previous close, in dollars and in percent, for example $120.50 (1.23%).
+- Today's move is the current price compared with the previous close from our price source.
+- The Total row shows the whole portfolio's move today, in dollars.
+- Green when up, red when down. A stock with "Price unavailable" shows nothing and is left out of the total.
+- All money math in the back end; the browser only shows it. US dollars.
+
+## US-3 % of portfolio
+
+Dana: "I want to know how much of my money sits in each stock, so I can see if I'm putting too much in one place."
+
+- A new column in the portfolio table, % of portfolio, after Return (%).
+- For each stock: its position value as a percentage of the total value (positions plus cash).
+- The Cash row shows cash as a percentage too. The Total row shows 100.00%.
+- A stock with "Price unavailable" shows nothing and is left out, as in the totals.
+- All math in the back end; the browser only shows it.
