@@ -32,6 +32,20 @@ paths:
                 $ref: '#/components/schemas/Portfolio'
         '401':
           description: Nobody is logged in.
+  /api/portfolio/summary:
+    get:
+      tags: [Portfolio]
+      operationId: getPortfolioSummary
+      summary: Summary figures of the logged-in investor's portfolio, valued at the latest prices.
+      responses:
+        '200':
+          description: The portfolio summary.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortfolioSummary'
+        '401':
+          description: Nobody is logged in.
   /api/auth/login:
     post:
       tags: [Auth]
@@ -185,6 +199,51 @@ components:
           format: date-time
         priceWarning:
           type: [string, 'null']
+    Performer:
+      type: object
+      required: [symbol, returnPct]
+      properties:
+        symbol:
+          type: string
+          examples: [NVDA]
+        returnPct:
+          $ref: '#/components/schemas/Percent'
+    PortfolioSummary:
+      type: object
+      description: >-
+        totalValue = cash + value of every priced position; invested = sum of shares × buy price of every
+        priced position; pnl = value of the priced positions − invested. Positions whose price is
+        unavailable are left out of every figure and counted in excludedPositions.
+      required: [totalValue, invested, pnl, excludedPositions]
+      properties:
+        totalValue:
+          $ref: '#/components/schemas/Money'
+        invested:
+          $ref: '#/components/schemas/Money'
+        pnl:
+          $ref: '#/components/schemas/Money'
+        returnPct:
+          description: pnl ÷ invested × 100; null when no position is priced.
+          oneOf:
+            - $ref: '#/components/schemas/Percent'
+            - type: 'null'
+        bestPerformer:
+          description: Priced position with the highest return; null when no position is priced.
+          oneOf:
+            - $ref: '#/components/schemas/Performer'
+            - type: 'null'
+        worstPerformer:
+          description: Priced position with the lowest return; null when no position is priced.
+          oneOf:
+            - $ref: '#/components/schemas/Performer'
+            - type: 'null'
+        excludedPositions:
+          description: Positions left out because their price is unavailable.
+          type: integer
+        pricesAsOf:
+          description: Oldest quote time used; null when no price could be loaded.
+          type: [string, 'null']
+          format: date-time
     PingResponse:
       type: object
       required: [status]
