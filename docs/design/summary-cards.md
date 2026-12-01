@@ -1,9 +1,9 @@
 # Design: Summary cards (US-1)
 
 **Status:** Approved
-**Approved by:** Yuval Ishay, 1-DEC-2026
+**Approved by:** Yuval Ishay, 2026-12-01
 **Requirements:** [US-1 Summary cards](../requirements.md), building on R2 Portfolio page, R3 Prices and R5 Language and currency.
-**Branch:** `summary-cards` (design + contract) → `summary-api` (back end) and `summary-ui` (front end), in parallel
+**Branch:** `summary-cards` → `summary-cards`; both sessions work in the same project, in parallel, on the same branch
 
 ## 1. Summary
 
@@ -137,18 +137,18 @@ All changes inside `frontend/`:
 
 Both sessions start from `summary-cards`, where this design and the `openapi.yaml` change are committed. They run in parallel and don't depend on each other: the front end tests against a mocked client, so it doesn't need the new back end to be running. **Neither session changes `backend/api/openapi.yaml`.** If a session finds the contract wrong, it stops and raises it in section 14.
 
-1. **Back-end session** (`summary-cards` → `summary-api`, changes only `backend/`):
+1. **Back-end session** (changes only `backend/`):
    1. Regenerate the server interface from the contract (the Gradle build does this) and check that `PortfolioApi` has `getPortfolioSummary()`.
    2. Add the summary calculation to `PortfolioCalculator`, with its unit tests first.
    3. Add `PortfolioService.summaryFor`, sharing the loading of positions, cash and quotes with `portfolioFor`.
    4. Implement `getPortfolioSummary()` in `PortfolioController`.
    5. Add the service and controller tests; run `.\gradlew.bat test` in `backend/`.
-2. **Front-end session** (`summary-cards` → `summary-ui`, changes only `frontend/`):
+2. **Front-end session** (changes only `frontend/`):
    1. Regenerate the client (`npm run generate:api`) and check that `/api/portfolio/summary` is in `src/api/generated/schema.d.ts`.
    2. Add `SummaryCards.tsx` with the six cards, formatting, colours and null states, and its styles.
    3. Load the summary on `PortfolioPage` in parallel with the portfolio; add the summary error and `401` handling.
    4. Add the front-end tests; run `npm test`, `npm run lint` and `npm run typecheck` in `frontend/`.
-3. **Merge:** merge `summary-api` and `summary-ui` into `summary-cards`, run both test suites, and check the page by hand with `demo` and `investor2`.
+3. **Check:** when both sessions are done, run both test suites, and check the page by hand with `demo` and `investor2`.
 
 ## 14. Open questions
 
@@ -165,3 +165,4 @@ Both sessions start from `summary-cards`, where this design and the `openapi.yam
 | --- | --- | --- |
 | 2026-12-01 | AI agent, with the architect | First draft from US-1 in `docs/requirements.md` and `docs/design/TEMPLATE.md`; added `GET /api/portfolio/summary` to `backend/api/openapi.yaml`. Status: In review |
 | 2026-12-01 | Yuval Ishay | Approved design |
+| 2026-12-01 | Yuval Ishay | Both sessions stay on `summary-cards` in the same project (no separate branches) |
