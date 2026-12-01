@@ -37,6 +37,7 @@ This file says **what** the app must do and how it should look, in business term
 ### R4. Demo data
 
 - Two demo investors with made-up holdings in real US-listed stocks (for example Apple and Microsoft): 10 stocks and some cash for `demo`, a few stocks and some cash for `investor2`.
+- At least two of demo's stocks are at a loss, so losses show in red (agreed with Dana).
 - The numbers must always add up, to the cent: position value, P&L, return and the totals.
 
 ### R5. Language and currency
