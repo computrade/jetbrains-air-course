@@ -140,6 +140,7 @@ function PortfolioTable({ portfolio }: { portfolio: Portfolio }) {
             <th scope="col" className="daily-change">
               Daily change
             </th>
+            <th scope="col">% of portfolio</th>
           </tr>
         </thead>
         <tbody>
@@ -204,6 +205,11 @@ function PortfolioTable({ portfolio }: { portfolio: Portfolio }) {
                       )
                     : ''}
                 </td>
+                <td>
+                  {!unavailable && position.portfolioPct != null
+                    ? formatPercent(position.portfolioPct)
+                    : ''}
+                </td>
               </tr>
             );
           })}
@@ -218,6 +224,11 @@ function PortfolioTable({ portfolio }: { portfolio: Portfolio }) {
             <td />
             <td />
             <td className="daily-change" />
+            <td>
+              {portfolio.cashPct != null
+                ? formatPercent(portfolio.cashPct)
+                : ''}
+            </td>
           </tr>
         </tbody>
         <tfoot>
@@ -237,6 +248,9 @@ function PortfolioTable({ portfolio }: { portfolio: Portfolio }) {
               className={`daily-change ${signClass(totals.totalDailyChange) ?? ''}`}
             >
               {formatMoney(totals.totalDailyChange)}
+            </td>
+            <td>
+              {totals.totalPct != null ? formatPercent(totals.totalPct) : ''}
             </td>
           </tr>
         </tfoot>

@@ -168,6 +168,112 @@ class PortfolioCalculatorTest {
         assertEquals(1, s.excludedPositions());
     }
 
+    private static String pct(BigDecimal v) {
+        return v == null ? null : v.toPlainString();
+    }
+
+    private static BigDecimal sumOfShares(Result r) {
+        BigDecimal sum = r.cashPct();
+        for (var p : r.positions()) {
+            if (p.portfolioPct() != null) {
+                sum = sum.add(p.portfolioPct());
+            }
+        }
+        return sum;
+    }
+
+    @Test
+    void sharesAreCutToTwoDecimals() {
+        Result r = calculator.calculate(List.of(
+                new Holding("A", 1, d("1.00"), d("25.00"), null),
+                new Holding("B", 1, d("1.00"), d("75.00"), null)), BigDecimal.ZERO);
+        assertEquals("25.00", pct(r.positions().get(0).portfolioPct()));
+        assertEquals("75.00", pct(r.positions().get(1).portfolioPct()));
+        assertEquals("0.00", pct(r.cashPct()));
+        assertEquals("100.00", pct(r.totalPct()));
+    }
+
+    @Test
+    void threeEqualRowsAddUpToExactly100WherePlainRoundingGives9999() {
+        Result r = calculator.calculate(List.of(
+                new Holding("AAPL", 1, d("1.00"), d("100.00"), null),
+                new Holding("KO", 1, d("1.00"), d("100.00"), null)), d("100.00"));
+        assertEquals("33.34", pct(r.positions().get(0).portfolioPct()));
+        assertEquals("33.33", pct(r.positions().get(1).portfolioPct()));
+        assertEquals("33.33", pct(r.cashPct()));
+        assertEquals(0, new BigDecimal("100.00").compareTo(sumOfShares(r)));
+    }
+
+    @Test
+    void rowsAddUpToExactly100WherePlainRoundingGives10001() {
+        // exact 0.125, 0.125, 99.75: HALF_UP gives 0.13 + 0.13 + 99.75 = 100.01
+        Result r = calculator.calculate(List.of(
+                new Holding("A", 1, d("1.00"), d("1.00"), null),
+                new Holding("B", 1, d("1.00"), d("1.00"), null),
+                new Holding("C", 1, d("1.00"), d("798.00"), null)), BigDecimal.ZERO);
+        assertEquals("0.13", pct(r.positions().get(0).portfolioPct()));
+        assertEquals("0.12", pct(r.positions().get(1).portfolioPct()));
+        assertEquals("99.75", pct(r.positions().get(2).portfolioPct()));
+        assertEquals(0, new BigDecimal("100.00").compareTo(sumOfShares(r)));
+    }
+
+    @Test
+    void tiesGoToTheEarlierRowAndCashIsLast() {
+        // seven rows of 14.2857…: four hundredths are missing, so the first four rows get them, Cash gets none
+        List<Holding> holdings = new java.util.ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            holdings.add(new Holding("S" + i, 1, d("1.00"), d("10.00"), null));
+        }
+        Result r = calculator.calculate(holdings, d("10.00"));
+        for (int i = 0; i < 4; i++) {
+            assertEquals("14.29", pct(r.positions().get(i).portfolioPct()));
+        }
+        assertEquals("14.28", pct(r.positions().get(4).portfolioPct()));
+        assertEquals("14.28", pct(r.positions().get(5).portfolioPct()));
+        assertEquals("14.28", pct(r.cashPct()));
+        assertEquals(0, new BigDecimal("100.00").compareTo(sumOfShares(r)));
+    }
+
+    @Test
+    void largestRemainderWinsOverRowOrder() {
+        // total 3.01: exact 33.2225…, 33.2225…, 33.5548…; the missing 0.01 goes to Cash (largest remainder)
+        Result r = calculator.calculate(List.of(
+                new Holding("A", 1, d("1.00"), d("1.00"), null),
+                new Holding("B", 1, d("1.00"), d("1.00"), null)), d("1.01"));
+        assertEquals("33.22", pct(r.positions().get(0).portfolioPct()));
+        assertEquals("33.22", pct(r.positions().get(1).portfolioPct()));
+        assertEquals("33.56", pct(r.cashPct()));
+        assertEquals(0, new BigDecimal("100.00").compareTo(sumOfShares(r)));
+    }
+
+    @Test
+    void unpricedPositionIsNullAndLeftOutOfTheDenominator() {
+        Result r = calculator.calculate(List.of(
+                new Holding("AAPL", 10, d("100.00"), d("110.00"), null),
+                new Holding("MSFT", 5, d("200.00"), null, null)), d("100.00"));
+        assertNull(r.positions().get(1).portfolioPct());
+        assertEquals("91.67", pct(r.positions().get(0).portfolioPct()));
+        assertEquals("8.33", pct(r.cashPct()));
+        assertEquals("100.00", pct(r.totalPct()));
+    }
+
+    @Test
+    void cashOnlyIs100() {
+        Result r = calculator.calculate(List.of(new Holding("AAPL", 10, d("100.00"), null, null)), d("2000.00"));
+        assertNull(r.positions().get(0).portfolioPct());
+        assertEquals("100.00", pct(r.cashPct()));
+        assertEquals("100.00", pct(r.totalPct()));
+    }
+
+    @Test
+    void totalValueZeroGivesNullShares() {
+        Result r = calculator.calculate(List.of(new Holding("AAPL", 10, d("100.00"), null, null)),
+                BigDecimal.ZERO);
+        assertNull(r.positions().get(0).portfolioPct());
+        assertNull(r.cashPct());
+        assertNull(r.totalPct());
+    }
+
     @Test
     void totalsAreCashOnlyWhenEveryPriceIsMissing() {
         Result r = calculator.calculate(List.of(

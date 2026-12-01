@@ -94,6 +94,42 @@ class PortfolioServiceTest {
     }
 
     @Test
+    void mapsAllocationToTwoDecimalStringsAndLeavesUnpricedUnset() {
+        List<PositionEntity> rows = List.of(
+                position("AAPL", 10, "100"), position("KO", 10, "100"), position("MSFT", 5, "200"));
+        when(positions.findByUserIdOrderBySymbolAsc(1L)).thenReturn(rows);
+        Instant t = Instant.parse("2026-01-01T10:00:00Z");
+        when(prices.latest("AAPL")).thenReturn(Optional.of(new Quote(new BigDecimal("110"), t, null)));
+        when(prices.latest("KO")).thenReturn(Optional.of(new Quote(new BigDecimal("95"), t, null)));
+        when(prices.latest("MSFT")).thenReturn(Optional.empty());
+
+        Portfolio p = service.portfolioFor("demo");
+
+        // total 2100.00: cut shares 52.38, 45.23, 2.38 = 99.99; the missing 0.01 goes to KO (largest remainder)
+        assertEquals("52.38", p.getPositions().get(0).getPortfolioPct());
+        assertEquals("45.24", p.getPositions().get(1).getPortfolioPct());
+        assertNull(p.getPositions().get(2).getPortfolioPct());
+        assertEquals("2.38", p.getCashPct());
+        assertEquals("100.00", p.getTotals().getTotalPct());
+    }
+
+    @Test
+    void allocationIsUnsetWhenTotalValueIsZero() {
+        CashAccountEntity zero = mock(CashAccountEntity.class);
+        when(zero.getBalance()).thenReturn(BigDecimal.ZERO);
+        when(cashAccounts.findById(1L)).thenReturn(Optional.of(zero));
+        List<PositionEntity> rows = List.of(position("AAPL", 10, "100"));
+        when(positions.findByUserIdOrderBySymbolAsc(1L)).thenReturn(rows);
+        when(prices.latest("AAPL")).thenReturn(Optional.empty());
+
+        Portfolio p = service.portfolioFor("demo");
+
+        assertNull(p.getPositions().get(0).getPortfolioPct());
+        assertNull(p.getCashPct());
+        assertNull(p.getTotals().getTotalPct());
+    }
+
+    @Test
     void stockWithNoPriceIsLeftOutAndNothingPricedGivesNulls() {
         List<PositionEntity> rows = List.of(position("AAPL", 10, "100"));
         when(positions.findByUserIdOrderBySymbolAsc(1L)).thenReturn(rows);

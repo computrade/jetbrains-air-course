@@ -23,6 +23,7 @@ const portfolio = {
       returnPct: '28.77',
       dailyChange: '120.50',
       dailyChangePct: '1.23',
+      portfolioPct: '44.84',
       priceStatus: 'OK',
     },
     {
@@ -35,6 +36,7 @@ const portfolio = {
       returnPct: '-5.74',
       dailyChange: '-80.10',
       dailyChangePct: '-0.75',
+      portfolioPct: '36.54',
       priceStatus: 'OK',
     },
     {
@@ -51,11 +53,13 @@ const portfolio = {
     },
   ],
   cash: '4820.00',
+  cashPct: '18.62',
   totals: {
     totalValue: '25881.00',
     totalPnl: '2016.50',
     totalDailyChange: '40.40',
     excludedPositions: 1,
+    totalPct: '100.00',
   },
   pricesAsOf: '2026-11-29T10:15:00Z',
   priceWarning: '1 price is unavailable and is left out of the totals.',
@@ -115,6 +119,7 @@ describe('portfolio page', () => {
       'P&L ($)',
       'Return (%)',
       'Daily change',
+      '% of portfolio',
     ]);
     expect(apiClient.GET).toHaveBeenCalledWith('/portfolio');
   });
@@ -131,6 +136,7 @@ describe('portfolio page', () => {
       '$2,592.50',
       '28.77%',
       '$120.50 (1.23%)',
+      '44.84%',
     ]);
 
     const cash = screen.getByText('Cash').closest('tr')!;
@@ -143,11 +149,52 @@ describe('portfolio page', () => {
       '',
       '',
       '',
+      '18.62%',
     ]);
     const total = screen.getByText('Total').closest('tr')!;
     expect(within(total).getByText('$25,881.00')).toBeInTheDocument();
     expect(within(total).getByText('$2,016.50')).toHaveClass('gain');
     expect(within(total).getByText('$40.40')).toHaveClass('gain');
+    expect(within(cash).getByText('18.62%')).toBeInTheDocument();
+    expect(within(total).getByText('100.00%')).toBeInTheDocument();
+  });
+
+  it('shows the % of portfolio column without gain or loss colour', async () => {
+    renderPage();
+    const aapl = (await screen.findByText('AAPL')).closest('tr')!;
+    const nvda = screen.getByText('NVDA').closest('tr')!;
+    const cash = screen.getByText('Cash').closest('tr')!;
+    const total = screen.getByText('Total').closest('tr')!;
+    for (const [row, text] of [
+      [aapl, '44.84%'],
+      [nvda, '36.54%'],
+      [cash, '18.62%'],
+      [total, '100.00%'],
+    ] as const) {
+      const cell = within(row).getByText(text);
+      expect(cell).not.toHaveClass('gain');
+      expect(cell).not.toHaveClass('loss');
+    }
+  });
+
+  it('leaves Cash and Total empty when the shares are null', async () => {
+    vi.mocked(apiClient.GET).mockImplementation((async (path: string) =>
+      path === '/portfolio/summary'
+        ? { data: summary, response: new Response() }
+        : {
+            data: {
+              ...portfolio,
+              cashPct: null,
+              totals: { ...portfolio.totals, totalPct: null },
+            },
+            response: new Response(),
+          }) as never);
+    renderPage();
+    const cash = (await screen.findByText('Cash')).closest('tr')!;
+    const total = screen.getByText('Total').closest('tr')!;
+    expect(within(cash).getAllByRole('cell').at(-1)).toHaveTextContent('');
+    expect(within(total).getAllByRole('cell').at(-1)).toHaveTextContent('');
+    expect(screen.queryByText('100.00%')).not.toBeInTheDocument();
   });
 
   it('colors positive green and negative red', async () => {
@@ -195,7 +242,7 @@ describe('portfolio page', () => {
     renderPage();
 
     const aapl = (await screen.findByText('AAPL')).closest('tr')!;
-    const dailyChange = within(aapl).getAllByRole('cell').at(-1)!;
+    const dailyChange = within(aapl).getAllByRole('cell').at(-2)!;
     expect(dailyChange).toBeEmptyDOMElement();
     expect(dailyChange).not.toHaveClass('gain');
     expect(dailyChange).not.toHaveClass('loss');
@@ -210,6 +257,7 @@ describe('portfolio page', () => {
       '18',
       '$540.20',
       'Price unavailable',
+      '',
       '',
       '',
       '',
