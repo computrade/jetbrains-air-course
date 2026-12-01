@@ -3,7 +3,12 @@ import { Link } from 'react-router';
 import { apiClient } from './api/client';
 import { useAuth } from './auth/AuthContext';
 import type { components } from './api/generated/schema';
-import { formatMoney, formatPercent, signClass } from './format';
+import {
+  formatMoney,
+  formatMoneyAndPercent,
+  formatPercent,
+  signClass,
+} from './format';
 import SummaryCards from './SummaryCards';
 
 type Portfolio = components['schemas']['Portfolio'];
@@ -132,6 +137,9 @@ function PortfolioTable({ portfolio }: { portfolio: Portfolio }) {
             <th scope="col">Position value</th>
             <th scope="col">P&amp;L ($)</th>
             <th scope="col">Return (%)</th>
+            <th scope="col" className="daily-change">
+              Daily change
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -178,6 +186,24 @@ function PortfolioTable({ portfolio }: { portfolio: Portfolio }) {
                     ? formatPercent(position.returnPct)
                     : ''}
                 </td>
+                <td
+                  className={
+                    !unavailable &&
+                    position.dailyChange != null &&
+                    position.dailyChangePct != null
+                      ? `daily-change ${signClass(position.dailyChange) ?? ''}`
+                      : 'daily-change'
+                  }
+                >
+                  {!unavailable &&
+                  position.dailyChange != null &&
+                  position.dailyChangePct != null
+                    ? formatMoneyAndPercent(
+                        position.dailyChange,
+                        position.dailyChangePct,
+                      )
+                    : ''}
+                </td>
               </tr>
             );
           })}
@@ -191,6 +217,7 @@ function PortfolioTable({ portfolio }: { portfolio: Portfolio }) {
             <td>{formatMoney(cash)}</td>
             <td />
             <td />
+            <td className="daily-change" />
           </tr>
         </tbody>
         <tfoot>
@@ -206,6 +233,11 @@ function PortfolioTable({ portfolio }: { portfolio: Portfolio }) {
               {formatMoney(totals.totalPnl)}
             </td>
             <td />
+            <td
+              className={`daily-change ${signClass(totals.totalDailyChange) ?? ''}`}
+            >
+              {formatMoney(totals.totalDailyChange)}
+            </td>
           </tr>
         </tfoot>
       </table>

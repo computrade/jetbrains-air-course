@@ -70,11 +70,28 @@ public class FinnhubPriceService implements PriceService {
             if (price.signum() <= 0 || time <= 0) {
                 return unavailable(symbol, "unknown symbol");
             }
-            return Optional.of(new Quote(price, Instant.ofEpochSecond(time)));
+            BigDecimal previousClose = previousClose(body, symbol);
+            return Optional.of(new Quote(price, Instant.ofEpochSecond(time), previousClose));
         } catch (RuntimeException e) {
             // Only the exception type is logged: messages may contain the request URL.
             return unavailable(symbol, e.getClass().getSimpleName());
         }
+    }
+
+    private BigDecimal previousClose(Map<?, ?> body, String symbol) {
+        Object value = body.get("pc");
+        if (value != null) {
+            try {
+                BigDecimal previousClose = new BigDecimal(String.valueOf(value));
+                if (previousClose.signum() > 0) {
+                    return previousClose;
+                }
+            } catch (NumberFormatException ignored) {
+                // A missing or invalid previous close does not make the current quote unavailable.
+            }
+        }
+        log.debug("Previous close for {} is unavailable", symbol);
+        return null;
     }
 
     private Optional<Quote> unavailable(String symbol, String reason) {

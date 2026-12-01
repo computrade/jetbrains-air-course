@@ -248,6 +248,10 @@ h1 {
   font-weight: 400;
 }
 
+.portfolio-table .daily-change {
+  white-space: nowrap;
+}
+
 .portfolio-table .gain {
   color: #1a9c3c;
 }

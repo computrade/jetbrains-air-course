@@ -50,9 +50,11 @@ class PortfolioControllerTest {
         ok.setPositionValue("1100.00");
         ok.setPnl("100.00");
         ok.setReturnPct("10.00");
+        ok.setDailyChange("50.00");
+        ok.setDailyChangePct("4.76");
         Position missing = new Position("MSFT", 5, "200.00", PriceStatus.UNAVAILABLE);
         Portfolio portfolio = new Portfolio("demo", List.of(ok, missing), "50.00",
-                new PortfolioTotals("1150.00", "100.00", 1));
+                new PortfolioTotals("1150.00", "100.00", "50.00", 1));
         portfolio.setPricesAsOf(OffsetDateTime.parse("2026-01-01T10:00:00Z"));
         portfolio.setPriceWarning("1 price is unavailable and is left out of the totals.");
         when(service.portfolioFor("demo")).thenReturn(portfolio);
@@ -65,10 +67,13 @@ class PortfolioControllerTest {
                 .andExpect(jsonPath("$.positions[0].buyPrice").value("100.00"))
                 .andExpect(jsonPath("$.positions[0].currentPrice").value("110.00"))
                 .andExpect(jsonPath("$.positions[0].returnPct").value("10.00"))
+                .andExpect(jsonPath("$.positions[0].dailyChange").value("50.00"))
+                .andExpect(jsonPath("$.positions[0].dailyChangePct").value("4.76"))
                 .andExpect(jsonPath("$.positions[0].priceStatus").value("OK"))
                 .andExpect(jsonPath("$.positions[1].priceStatus").value("UNAVAILABLE"))
                 .andExpect(jsonPath("$.totals.totalValue").value("1150.00"))
                 .andExpect(jsonPath("$.totals.totalPnl").value("100.00"))
+                .andExpect(jsonPath("$.totals.totalDailyChange").value("50.00"))
                 .andExpect(jsonPath("$.totals.excludedPositions").value(1))
                 .andExpect(jsonPath("$.priceWarning").value("1 price is unavailable and is left out of the totals."));
         verify(service).portfolioFor("demo");

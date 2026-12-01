@@ -21,6 +21,8 @@ const portfolio = {
       positionValue: '11605.00',
       pnl: '2592.50',
       returnPct: '28.77',
+      dailyChange: '120.50',
+      dailyChangePct: '1.23',
       priceStatus: 'OK',
     },
     {
@@ -31,6 +33,8 @@ const portfolio = {
       positionValue: '9456.00',
       pnl: '-576.00',
       returnPct: '-5.74',
+      dailyChange: '-80.10',
+      dailyChangePct: '-0.75',
       priceStatus: 'OK',
     },
     {
@@ -41,11 +45,18 @@ const portfolio = {
       positionValue: null,
       pnl: null,
       returnPct: null,
+      dailyChange: null,
+      dailyChangePct: null,
       priceStatus: 'UNAVAILABLE',
     },
   ],
   cash: '4820.00',
-  totals: { totalValue: '25881.00', totalPnl: '2016.50', excludedPositions: 1 },
+  totals: {
+    totalValue: '25881.00',
+    totalPnl: '2016.50',
+    totalDailyChange: '40.40',
+    excludedPositions: 1,
+  },
   pricesAsOf: '2026-11-29T10:15:00Z',
   priceWarning: '1 price is unavailable and is left out of the totals.',
 };
@@ -61,7 +72,10 @@ const summary = {
   pricesAsOf: '2026-11-29T10:15:00Z',
 };
 
-function mockApi(summaryResult: object | Error = { data: summary }) {
+function mockApi(
+  summaryResult: object | Error = { data: summary },
+  portfolioResult: object = { data: portfolio },
+) {
   vi.mocked(apiClient.GET).mockImplementation((async (path: string) => {
     if (path === '/portfolio/summary') {
       if (summaryResult instanceof Error) {
@@ -69,7 +83,7 @@ function mockApi(summaryResult: object | Error = { data: summary }) {
       }
       return { response: new Response(), ...summaryResult };
     }
-    return { data: portfolio, response: new Response() };
+    return { response: new Response(), ...portfolioResult };
   }) as never);
 }
 
@@ -100,6 +114,7 @@ describe('portfolio page', () => {
       'Position value',
       'P&L ($)',
       'Return (%)',
+      'Daily change',
     ]);
     expect(apiClient.GET).toHaveBeenCalledWith('/portfolio');
   });
@@ -115,13 +130,24 @@ describe('portfolio page', () => {
       '$11,605.00',
       '$2,592.50',
       '28.77%',
+      '$120.50 (1.23%)',
     ]);
 
     const cash = screen.getByText('Cash').closest('tr')!;
-    expect(within(cash).getByText('$4,820.00')).toBeInTheDocument();
+    const cashCells = within(cash).getAllByRole('cell');
+    expect(cashCells.map((cell) => cell.textContent)).toEqual([
+      '',
+      '',
+      '',
+      '$4,820.00',
+      '',
+      '',
+      '',
+    ]);
     const total = screen.getByText('Total').closest('tr')!;
     expect(within(total).getByText('$25,881.00')).toBeInTheDocument();
     expect(within(total).getByText('$2,016.50')).toHaveClass('gain');
+    expect(within(total).getByText('$40.40')).toHaveClass('gain');
   });
 
   it('colors positive green and negative red', async () => {
@@ -129,10 +155,50 @@ describe('portfolio page', () => {
     const aapl = (await screen.findByText('AAPL')).closest('tr')!;
     expect(within(aapl).getByText('$2,592.50')).toHaveClass('gain');
     expect(within(aapl).getByText('28.77%')).toHaveClass('gain');
+    expect(within(aapl).getByText('$120.50 (1.23%)')).toHaveClass('gain');
 
     const nvda = screen.getByText('NVDA').closest('tr')!;
     expect(within(nvda).getByText('-$576.00')).toHaveClass('loss');
     expect(within(nvda).getByText('-5.74%')).toHaveClass('loss');
+    expect(within(nvda).getByText('-$80.10 (-0.75%)')).toHaveClass('loss');
+  });
+
+  it('does not color a zero daily change', async () => {
+    const zeroPortfolio = {
+      ...portfolio,
+      positions: portfolio.positions.map((position) =>
+        position.symbol === 'NVDA'
+          ? { ...position, dailyChange: '0.00', dailyChangePct: '0.00' }
+          : position,
+      ),
+      totals: { ...portfolio.totals, totalDailyChange: '120.50' },
+    };
+    mockApi({ data: summary }, { data: zeroPortfolio });
+    renderPage();
+
+    const nvda = (await screen.findByText('NVDA')).closest('tr')!;
+    const dailyChange = within(nvda).getByText('$0.00 (0.00%)');
+    expect(dailyChange).not.toHaveClass('gain');
+    expect(dailyChange).not.toHaveClass('loss');
+  });
+
+  it('leaves a priced position daily change cell empty when values are null', async () => {
+    const noDailyChangePortfolio = {
+      ...portfolio,
+      positions: portfolio.positions.map((position) =>
+        position.symbol === 'AAPL'
+          ? { ...position, dailyChange: null, dailyChangePct: null }
+          : position,
+      ),
+    };
+    mockApi({ data: summary }, { data: noDailyChangePortfolio });
+    renderPage();
+
+    const aapl = (await screen.findByText('AAPL')).closest('tr')!;
+    const dailyChange = within(aapl).getAllByRole('cell').at(-1)!;
+    expect(dailyChange).toBeEmptyDOMElement();
+    expect(dailyChange).not.toHaveClass('gain');
+    expect(dailyChange).not.toHaveClass('loss');
   });
 
   it('shows Price unavailable, the warning and the price time', async () => {
@@ -144,6 +210,7 @@ describe('portfolio page', () => {
       '18',
       '$540.20',
       'Price unavailable',
+      '',
       '',
       '',
       '',

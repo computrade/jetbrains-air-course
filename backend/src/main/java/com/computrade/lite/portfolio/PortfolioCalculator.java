@@ -14,12 +14,14 @@ public class PortfolioCalculator {
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
-    public record Holding(String symbol, int shares, BigDecimal buyPrice, BigDecimal currentPrice) {
+    public record Holding(String symbol, int shares, BigDecimal buyPrice, BigDecimal currentPrice,
+                          BigDecimal previousClose) {
     }
 
     /** Priced fields are null when the price is unavailable. */
     public record PricedPosition(String symbol, int shares, BigDecimal buyPrice, BigDecimal currentPrice,
-                                 BigDecimal positionValue, BigDecimal pnl, BigDecimal returnPct) {
+                                 BigDecimal positionValue, BigDecimal pnl, BigDecimal returnPct,
+                                 BigDecimal dailyChange, BigDecimal dailyChangePct) {
 
         public boolean priced() {
             return currentPrice != null;
@@ -27,7 +29,7 @@ public class PortfolioCalculator {
     }
 
     public record Result(List<PricedPosition> positions, BigDecimal cash, BigDecimal totalValue,
-                         BigDecimal totalPnl, int excludedPositions) {
+                         BigDecimal totalPnl, BigDecimal totalDailyChange, int excludedPositions) {
     }
 
     public record Performer(String symbol, BigDecimal returnPct) {
@@ -76,6 +78,7 @@ public class PortfolioCalculator {
         BigDecimal cashValue = money(cash);
         BigDecimal totalValue = cashValue;
         BigDecimal totalPnl = money(BigDecimal.ZERO);
+        BigDecimal totalDailyChange = money(BigDecimal.ZERO);
         int excluded = 0;
         List<PricedPosition> positions = new ArrayList<>();
 
@@ -83,7 +86,8 @@ public class PortfolioCalculator {
             BigDecimal buyPrice = money(h.buyPrice());
             if (h.currentPrice() == null) {
                 excluded++;
-                positions.add(new PricedPosition(h.symbol(), h.shares(), buyPrice, null, null, null, null));
+                positions.add(new PricedPosition(h.symbol(), h.shares(), buyPrice, null, null, null, null, null,
+                        null));
                 continue;
             }
             BigDecimal shares = BigDecimal.valueOf(h.shares());
@@ -92,11 +96,23 @@ public class PortfolioCalculator {
             BigDecimal cost = buyPrice.multiply(shares);
             BigDecimal pnl = value.subtract(cost);
             BigDecimal returnPct = pnl.multiply(HUNDRED).divide(cost, 2, RoundingMode.HALF_UP);
+            BigDecimal dailyChange = null;
+            BigDecimal dailyChangePct = null;
+            if (h.previousClose() != null && h.previousClose().signum() > 0) {
+                BigDecimal previousClose = money(h.previousClose());
+                if (previousClose.signum() > 0) {
+                    BigDecimal priceChange = currentPrice.subtract(previousClose);
+                    dailyChange = money(priceChange.multiply(shares));
+                    dailyChangePct = priceChange.multiply(HUNDRED).divide(previousClose, 2, RoundingMode.HALF_UP);
+                    totalDailyChange = totalDailyChange.add(dailyChange);
+                }
+            }
             totalValue = totalValue.add(value);
             totalPnl = totalPnl.add(pnl);
-            positions.add(new PricedPosition(h.symbol(), h.shares(), buyPrice, currentPrice, value, pnl, returnPct));
+            positions.add(new PricedPosition(h.symbol(), h.shares(), buyPrice, currentPrice, value, pnl, returnPct,
+                    dailyChange, dailyChangePct));
         }
-        return new Result(positions, cashValue, totalValue, totalPnl, excluded);
+        return new Result(positions, cashValue, totalValue, totalPnl, money(totalDailyChange), excluded);
     }
 
     private static BigDecimal money(BigDecimal value) {

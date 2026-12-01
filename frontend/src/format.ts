@@ -19,6 +19,10 @@ export function formatPercent(percent: string): string {
   return `${sign}${negative ? percent.slice(1) : percent}%`;
 }
 
+export function formatMoneyAndPercent(money: string, percent: string): string {
+  return `${formatMoney(money)} (${formatPercent(percent)})`;
+}
+
 export function signClass(value: string): 'gain' | 'loss' | undefined {
   if (!hasNonZeroDigit.test(value)) {
     return undefined;

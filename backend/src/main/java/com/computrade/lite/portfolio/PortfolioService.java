@@ -85,7 +85,7 @@ public class PortfolioService {
                 oldest = quote.get().time();
             }
             holdings.add(new Holding(p.getSymbol(), p.getShares(), p.getBuyPrice(),
-                    quote.map(Quote::price).orElse(null)));
+                    quote.map(Quote::price).orElse(null), quote.map(Quote::previousClose).orElse(null)));
         }
 
         return new Loaded(user.getUsername(), calculator.calculate(holdings, cash), oldest);
@@ -94,7 +94,8 @@ public class PortfolioService {
     private static Portfolio toPortfolio(String owner, Result result, Instant oldest) {
         List<Position> rows = result.positions().stream().map(PortfolioService::toPosition).toList();
         PortfolioTotals totals = new PortfolioTotals(
-                result.totalValue().toPlainString(), result.totalPnl().toPlainString(), result.excludedPositions());
+                result.totalValue().toPlainString(), result.totalPnl().toPlainString(),
+                result.totalDailyChange().toPlainString(), result.excludedPositions());
         Portfolio portfolio = new Portfolio(owner, rows, result.cash().toPlainString(), totals);
         portfolio.setPricesAsOf(oldest == null ? null : OffsetDateTime.ofInstant(oldest, ZoneOffset.UTC));
         int excluded = result.excludedPositions();
@@ -114,6 +115,10 @@ public class PortfolioService {
             position.setPositionValue(p.positionValue().toPlainString());
             position.setPnl(p.pnl().toPlainString());
             position.setReturnPct(p.returnPct().toPlainString());
+        }
+        if (p.dailyChange() != null) {
+            position.setDailyChange(p.dailyChange().toPlainString());
+            position.setDailyChangePct(p.dailyChangePct().toPlainString());
         }
         return position;
     }

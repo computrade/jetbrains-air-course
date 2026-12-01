@@ -20,8 +20,8 @@ class PortfolioCalculatorTest {
     @Test
     void computesValuePnlReturnAndTotalsToTheCent() {
         Result r = calculator.calculate(List.of(
-                new Holding("AAPL", 58, d("172.40"), d("180.10")),
-                new Holding("KO", 163, d("61.35"), d("60.00"))), d("5250.00"));
+                new Holding("AAPL", 58, d("172.40"), d("180.10"), null),
+                new Holding("KO", 163, d("61.35"), d("60.00"), null)), d("5250.00"));
 
         assertEquals("10445.80", r.positions().get(0).positionValue().toPlainString());
         assertEquals("446.60", r.positions().get(0).pnl().toPlainString());
@@ -31,34 +31,67 @@ class PortfolioCalculatorTest {
         assertEquals("-2.20", r.positions().get(1).returnPct().toPlainString());
         assertEquals("25475.80", r.totalValue().toPlainString());
         assertEquals("226.55", r.totalPnl().toPlainString());
+        assertEquals("0.00", r.totalDailyChange().toPlainString());
         assertEquals(0, r.excludedPositions());
+    }
+
+    @Test
+    void dailyChangeRoundsPreviousCloseAndPercentToCentsHalfUp() {
+        Result r = calculator.calculate(List.of(
+                new Holding("AAPL", 58, d("172.40"), d("231.15"), d("229.074")),
+                new Holding("ROUND", 1, d("1.00"), d("9.00"), d("8.00")),
+                new Holding("TIE", 1, d("1.00"), d("801.00"), d("800.00"))), BigDecimal.ZERO);
+
+        assertEquals("120.64", r.positions().get(0).dailyChange().toPlainString());
+        assertEquals("0.91", r.positions().get(0).dailyChangePct().toPlainString());
+        assertEquals("1.00", r.positions().get(1).dailyChange().toPlainString());
+        assertEquals("12.50", r.positions().get(1).dailyChangePct().toPlainString());
+        assertEquals("1.00", r.positions().get(2).dailyChange().toPlainString());
+        assertEquals("0.13", r.positions().get(2).dailyChangePct().toPlainString());
+        assertEquals("122.64", r.totalDailyChange().toPlainString());
+    }
+
+    @Test
+    void dailyChangeCanBeNegativeOrZero() {
+        Result r = calculator.calculate(List.of(
+                new Holding("DOWN", 4, d("20.00"), d("9.00"), d("10.00")),
+                new Holding("FLAT", 2, d("10.00"), d("10.00"), d("10.00"))), BigDecimal.ZERO);
+
+        assertEquals("-4.00", r.positions().get(0).dailyChange().toPlainString());
+        assertEquals("-10.00", r.positions().get(0).dailyChangePct().toPlainString());
+        assertEquals("0.00", r.positions().get(1).dailyChange().toPlainString());
+        assertEquals("0.00", r.positions().get(1).dailyChangePct().toPlainString());
+        assertEquals("-4.00", r.totalDailyChange().toPlainString());
     }
 
     @Test
     void roundsReturnHalfUp() {
         // pnl 1.00 on cost 8.00 -> 12.5 -> 12.50; pnl 1.00 on cost 24.00 -> 4.1666 -> 4.17
         Result r = calculator.calculate(List.of(
-                new Holding("A", 1, d("8.00"), d("9.00")),
-                new Holding("B", 1, d("24.00"), d("25.00"))), BigDecimal.ZERO);
+                new Holding("A", 1, d("8.00"), d("9.00"), null),
+                new Holding("B", 1, d("24.00"), d("25.00"), null)), BigDecimal.ZERO);
         assertEquals("12.50", r.positions().get(0).returnPct().toPlainString());
         assertEquals("4.17", r.positions().get(1).returnPct().toPlainString());
 
-        Result half = calculator.calculate(List.of(new Holding("C", 1, d("400.00"), d("401.00"))), BigDecimal.ZERO);
+        Result half = calculator.calculate(List.of(new Holding("C", 1, d("400.00"), d("401.00"), null)), BigDecimal.ZERO);
         assertEquals("0.25", half.positions().get(0).returnPct().toPlainString());
-        Result tie = calculator.calculate(List.of(new Holding("D", 1, d("800.00"), d("801.00"))), BigDecimal.ZERO);
+        Result tie = calculator.calculate(List.of(new Holding("D", 1, d("800.00"), d("801.00"), null)), BigDecimal.ZERO);
         assertEquals("0.13", tie.positions().get(0).returnPct().toPlainString());
     }
 
     @Test
     void leavesUnavailablePositionOutOfTotalsAndCountsIt() {
         Result r = calculator.calculate(List.of(
-                new Holding("AAPL", 10, d("100.00"), d("110.00")),
-                new Holding("MSFT", 5, d("200.00"), null)), d("50.00"));
+                new Holding("AAPL", 10, d("100.00"), d("110.00"), d("105.00")),
+                new Holding("MSFT", 5, d("200.00"), null, d("190.00"))), d("50.00"));
 
         assertNull(r.positions().get(1).currentPrice());
         assertNull(r.positions().get(1).positionValue());
         assertNull(r.positions().get(1).pnl());
         assertNull(r.positions().get(1).returnPct());
+        assertNull(r.positions().get(1).dailyChange());
+        assertNull(r.positions().get(1).dailyChangePct());
+        assertEquals("50.00", r.totalDailyChange().toPlainString());
         assertEquals("1150.00", r.totalValue().toPlainString());
         assertEquals("100.00", r.totalPnl().toPlainString());
         assertEquals(1, r.excludedPositions());
@@ -67,9 +100,9 @@ class PortfolioCalculatorTest {
     @Test
     void summaryTotalsInvestedAndReturnLeaveOutUnpricedPositions() {
         Result r = calculator.calculate(List.of(
-                new Holding("AAPL", 58, d("172.40"), d("180.10")),
-                new Holding("KO", 163, d("61.35"), d("60.00")),
-                new Holding("MSFT", 5, d("200.00"), null)), d("5250.00"));
+                new Holding("AAPL", 58, d("172.40"), d("180.10"), null),
+                new Holding("KO", 163, d("61.35"), d("60.00"), null),
+                new Holding("MSFT", 5, d("200.00"), null, null)), d("5250.00"));
         PortfolioCalculator.Summary s = calculator.summarize(r);
 
         assertEquals(r.totalValue(), s.totalValue());
@@ -84,9 +117,9 @@ class PortfolioCalculatorTest {
     @Test
     void summaryPicksBestAndWorstPerformer() {
         Result r = calculator.calculate(List.of(
-                new Holding("AAPL", 58, d("172.40"), d("180.10")),
-                new Holding("KO", 163, d("61.35"), d("60.00")),
-                new Holding("NVDA", 1, d("100.00"), d("138.12"))), BigDecimal.ZERO);
+                new Holding("AAPL", 58, d("172.40"), d("180.10"), null),
+                new Holding("KO", 163, d("61.35"), d("60.00"), null),
+                new Holding("NVDA", 1, d("100.00"), d("138.12"), null)), BigDecimal.ZERO);
         PortfolioCalculator.Summary s = calculator.summarize(r);
 
         assertEquals("NVDA", s.best().symbol());
@@ -98,10 +131,10 @@ class PortfolioCalculatorTest {
     @Test
     void summaryTiesGoToFirstSymbolAlphabetically() {
         Result r = calculator.calculate(List.of(
-                new Holding("ZZZ", 1, d("100.00"), d("110.00")),
-                new Holding("AAA", 2, d("50.00"), d("55.00")),
-                new Holding("MMM", 1, d("100.00"), d("90.00")),
-                new Holding("BBB", 1, d("10.00"), d("9.00"))), BigDecimal.ZERO);
+                new Holding("ZZZ", 1, d("100.00"), d("110.00"), null),
+                new Holding("AAA", 2, d("50.00"), d("55.00"), null),
+                new Holding("MMM", 1, d("100.00"), d("90.00"), null),
+                new Holding("BBB", 1, d("10.00"), d("9.00"), null)), BigDecimal.ZERO);
         PortfolioCalculator.Summary s = calculator.summarize(r);
 
         assertEquals("AAA", s.best().symbol());
@@ -111,8 +144,8 @@ class PortfolioCalculatorTest {
     @Test
     void summaryWithOnePricedPositionIsBothBestAndWorst() {
         Result r = calculator.calculate(List.of(
-                new Holding("AAPL", 10, d("100.00"), d("110.00")),
-                new Holding("MSFT", 5, d("200.00"), null)), BigDecimal.ZERO);
+                new Holding("AAPL", 10, d("100.00"), d("110.00"), null),
+                new Holding("MSFT", 5, d("200.00"), null, null)), BigDecimal.ZERO);
         PortfolioCalculator.Summary s = calculator.summarize(r);
 
         assertEquals("AAPL", s.best().symbol());
@@ -123,7 +156,7 @@ class PortfolioCalculatorTest {
     @Test
     void summaryWithNothingPricedHasNullsAndZeroInvested() {
         Result r = calculator.calculate(List.of(
-                new Holding("AAPL", 10, d("100.00"), null)), d("2000.00"));
+                new Holding("AAPL", 10, d("100.00"), null, null)), d("2000.00"));
         PortfolioCalculator.Summary s = calculator.summarize(r);
 
         assertEquals("2000.00", s.totalValue().toPlainString());
@@ -138,11 +171,27 @@ class PortfolioCalculatorTest {
     @Test
     void totalsAreCashOnlyWhenEveryPriceIsMissing() {
         Result r = calculator.calculate(List.of(
-                new Holding("AAPL", 10, d("100.00"), null),
-                new Holding("MSFT", 5, d("200.00"), null)), d("2000.00"));
+                new Holding("AAPL", 10, d("100.00"), null, d("99.00")),
+                new Holding("MSFT", 5, d("200.00"), null, null)), d("2000.00"));
 
         assertEquals("2000.00", r.totalValue().toPlainString());
         assertEquals("0.00", r.totalPnl().toPlainString());
+        assertEquals("0.00", r.totalDailyChange().toPlainString());
         assertEquals(2, r.excludedPositions());
+    }
+
+    @Test
+    void pricedPositionWithoutPreviousCloseKeepsOtherTotalsButHasNoDailyChange() {
+        Result r = calculator.calculate(List.of(
+                new Holding("AAPL", 10, d("100.00"), d("110.00"), null),
+                new Holding("MSFT", 5, d("200.00"), d("210.00"), d("205.00"))), d("50.00"));
+
+        assertEquals("2200.00", r.totalValue().toPlainString());
+        assertEquals("150.00", r.totalPnl().toPlainString());
+        assertNull(r.positions().get(0).dailyChange());
+        assertNull(r.positions().get(0).dailyChangePct());
+        assertEquals("25.00", r.positions().get(1).dailyChange().toPlainString());
+        assertEquals("25.00", r.totalDailyChange().toPlainString());
+        assertEquals(0, r.excludedPositions());
     }
 }

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.computrade.lite.api.generated.model.Portfolio;
 import com.computrade.lite.api.generated.model.PortfolioSummary;
 import com.computrade.lite.prices.PriceService;
 import com.computrade.lite.prices.Quote;
@@ -49,9 +50,9 @@ class PortfolioServiceTest {
                 position("AAPL", 10, "100"), position("KO", 10, "100"), position("MSFT", 5, "200"));
         when(positions.findByUserIdOrderBySymbolAsc(1L)).thenReturn(rows);
         when(prices.latest("AAPL")).thenReturn(
-                Optional.of(new Quote(new BigDecimal("110"), Instant.parse("2026-01-01T10:00:05Z"))));
+                Optional.of(new Quote(new BigDecimal("110"), Instant.parse("2026-01-01T10:00:05Z"), null)));
         when(prices.latest("KO")).thenReturn(
-                Optional.of(new Quote(new BigDecimal("95"), Instant.parse("2026-01-01T10:00:00Z"))));
+                Optional.of(new Quote(new BigDecimal("95"), Instant.parse("2026-01-01T10:00:00Z"), null)));
         when(prices.latest("MSFT")).thenReturn(Optional.empty());
 
         PortfolioSummary s = service.summaryFor("demo");
@@ -66,6 +67,30 @@ class PortfolioServiceTest {
         assertEquals("-5.00", s.getWorstPerformer().getReturnPct());
         assertEquals(1, s.getExcludedPositions());
         assertEquals(OffsetDateTime.parse("2026-01-01T10:00:00Z"), s.getPricesAsOf());
+    }
+
+    @Test
+    void mapsDailyChangesAndTotalToTwoDecimalStrings() {
+        List<PositionEntity> rows = List.of(
+                position("AAPL", 10, "100"), position("KO", 10, "100"), position("MSFT", 5, "200"));
+        when(positions.findByUserIdOrderBySymbolAsc(1L)).thenReturn(rows);
+        when(prices.latest("AAPL")).thenReturn(Optional.of(new Quote(new BigDecimal("110"),
+                Instant.parse("2026-01-01T10:00:05Z"), new BigDecimal("105"))));
+        when(prices.latest("KO")).thenReturn(Optional.of(new Quote(new BigDecimal("95"),
+                Instant.parse("2026-01-01T10:00:00Z"), null)));
+        when(prices.latest("MSFT")).thenReturn(Optional.empty());
+
+        Portfolio portfolio = service.portfolioFor("demo");
+
+        assertEquals("50.00", portfolio.getPositions().get(0).getDailyChange());
+        assertEquals("4.76", portfolio.getPositions().get(0).getDailyChangePct());
+        assertNull(portfolio.getPositions().get(1).getDailyChange());
+        assertNull(portfolio.getPositions().get(1).getDailyChangePct());
+        assertNull(portfolio.getPositions().get(2).getDailyChange());
+        assertNull(portfolio.getPositions().get(2).getDailyChangePct());
+        assertEquals("50.00", portfolio.getTotals().getTotalDailyChange());
+        assertEquals("2100.00", portfolio.getTotals().getTotalValue());
+        assertEquals("50.00", portfolio.getTotals().getTotalPnl());
     }
 
     @Test

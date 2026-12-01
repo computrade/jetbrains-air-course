@@ -1,6 +1,7 @@
 package com.computrade.lite.prices;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
@@ -61,13 +62,33 @@ class FinnhubPriceServiceTest {
         server.expect(requestTo(BASE + "/quote?symbol=AAPL"))
                 .andExpect(queryParam("symbol", "AAPL"))
                 .andExpect(header("X-Finnhub-Token", KEY))
-                .andRespond(withSuccess("{\"c\":189.5,\"t\":1767261600}", MediaType.APPLICATION_JSON));
+                .andRespond(withSuccess("{\"c\":189.5,\"t\":1767261600,\"pc\":188.25}",
+                        MediaType.APPLICATION_JSON));
 
         Optional<Quote> quote = service.latest("AAPL");
 
         assertTrue(quote.isPresent());
         assertEquals(0, new BigDecimal("189.5").compareTo(quote.get().price()));
+        assertEquals(0, new BigDecimal("188.25").compareTo(quote.get().previousClose()));
         assertEquals(Instant.ofEpochSecond(1767261600L), quote.get().time());
+        server.verify();
+    }
+
+    @Test
+    void missingOrZeroPreviousCloseKeepsTheQuoteWithoutPreviousClose() {
+        server.expect(requestTo(BASE + "/quote?symbol=MISSING"))
+                .andRespond(withSuccess("{\"c\":189.5,\"t\":1767261600}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(BASE + "/quote?symbol=ZERO"))
+                .andRespond(withSuccess("{\"c\":189.5,\"t\":1767261600,\"pc\":0}",
+                        MediaType.APPLICATION_JSON));
+
+        Quote missing = service.latest("MISSING").orElseThrow();
+        Quote zero = service.latest("ZERO").orElseThrow();
+
+        assertNull(missing.previousClose());
+        assertNull(zero.previousClose());
+        assertEquals(0, new BigDecimal("189.5").compareTo(missing.price()));
+        assertEquals(0, new BigDecimal("189.5").compareTo(zero.price()));
         server.verify();
     }
 
@@ -82,18 +103,22 @@ class FinnhubPriceServiceTest {
     @Test
     void secondCallWithinTtlUsesCacheAndExpiresAfterwards() {
         server.expect(requestTo(BASE + "/quote?symbol=AAPL"))
-                .andRespond(withSuccess("{\"c\":100,\"t\":1767261600}", MediaType.APPLICATION_JSON));
+                .andRespond(withSuccess("{\"c\":100,\"t\":1767261600,\"pc\":99.5}",
+                        MediaType.APPLICATION_JSON));
 
-        assertTrue(service.latest("AAPL").isPresent());
+        assertEquals(0, new BigDecimal("99.5").compareTo(service.latest("AAPL").orElseThrow().previousClose()));
         now = now.plusSeconds(30);
-        assertTrue(service.latest("AAPL").isPresent());
+        assertEquals(0, new BigDecimal("99.5").compareTo(service.latest("AAPL").orElseThrow().previousClose()));
         server.verify();
 
         now = now.plusSeconds(31);
         server.reset();
         server.expect(requestTo(BASE + "/quote?symbol=AAPL"))
-                .andRespond(withSuccess("{\"c\":101,\"t\":1767261700}", MediaType.APPLICATION_JSON));
-        assertEquals(0, new BigDecimal("101").compareTo(service.latest("AAPL").orElseThrow().price()));
+                .andRespond(withSuccess("{\"c\":101,\"t\":1767261700,\"pc\":100.5}",
+                        MediaType.APPLICATION_JSON));
+        Quote refreshed = service.latest("AAPL").orElseThrow();
+        assertEquals(0, new BigDecimal("101").compareTo(refreshed.price()));
+        assertEquals(0, new BigDecimal("100.5").compareTo(refreshed.previousClose()));
         server.verify();
     }
 
