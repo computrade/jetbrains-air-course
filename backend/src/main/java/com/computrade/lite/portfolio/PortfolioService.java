@@ -1,6 +1,8 @@
 package com.computrade.lite.portfolio;
 
+import com.computrade.lite.api.generated.model.Performer;
 import com.computrade.lite.api.generated.model.Portfolio;
+import com.computrade.lite.api.generated.model.PortfolioSummary;
 import com.computrade.lite.api.generated.model.PortfolioTotals;
 import com.computrade.lite.api.generated.model.Position;
 import com.computrade.lite.api.generated.model.PriceStatus;
@@ -36,8 +38,39 @@ public class PortfolioService {
         this.prices = prices;
     }
 
+    private record Loaded(String username, Result result, Instant oldest) {
+    }
+
     @Transactional(readOnly = true)
     public Portfolio portfolioFor(String username) {
+        Loaded loaded = load(username);
+        return toPortfolio(loaded.username(), loaded.result(), loaded.oldest());
+    }
+
+    @Transactional(readOnly = true)
+    public PortfolioSummary summaryFor(String username) {
+        Loaded loaded = load(username);
+        PortfolioCalculator.Summary s = calculator.summarize(loaded.result());
+        PortfolioSummary summary = new PortfolioSummary(s.totalValue().toPlainString(),
+                s.invested().toPlainString(), s.pnl().toPlainString(), s.excludedPositions());
+        if (s.returnPct() != null) {
+            summary.setReturnPct(s.returnPct().toPlainString());
+        }
+        if (s.best() != null) {
+            summary.setBestPerformer(toPerformer(s.best()));
+        }
+        if (s.worst() != null) {
+            summary.setWorstPerformer(toPerformer(s.worst()));
+        }
+        summary.setPricesAsOf(loaded.oldest() == null ? null : OffsetDateTime.ofInstant(loaded.oldest(), ZoneOffset.UTC));
+        return summary;
+    }
+
+    private static Performer toPerformer(PortfolioCalculator.Performer p) {
+        return new Performer(p.symbol(), p.returnPct().toPlainString());
+    }
+
+    private Loaded load(String username) {
         UserEntity user = users.findByUsername(username)
                 .orElseThrow(() -> new IllegalStateException("User not found: " + username));
         BigDecimal cash = cashAccounts.findById(user.getId())
@@ -55,8 +88,7 @@ public class PortfolioService {
                     quote.map(Quote::price).orElse(null)));
         }
 
-        Result result = calculator.calculate(holdings, cash);
-        return toPortfolio(user.getUsername(), result, oldest);
+        return new Loaded(user.getUsername(), calculator.calculate(holdings, cash), oldest);
     }
 
     private static Portfolio toPortfolio(String owner, Result result, Instant oldest) {

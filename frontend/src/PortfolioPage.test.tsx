@@ -50,6 +50,29 @@ const portfolio = {
   priceWarning: '1 price is unavailable and is left out of the totals.',
 };
 
+const summary = {
+  totalValue: '25881.00',
+  invested: '23864.50',
+  pnl: '2016.50',
+  returnPct: '8.45',
+  bestPerformer: { symbol: 'AAPL', returnPct: '28.77' },
+  worstPerformer: { symbol: 'NVDA', returnPct: '-5.74' },
+  excludedPositions: 1,
+  pricesAsOf: '2026-11-29T10:15:00Z',
+};
+
+function mockApi(summaryResult: object | Error = { data: summary }) {
+  vi.mocked(apiClient.GET).mockImplementation((async (path: string) => {
+    if (path === '/portfolio/summary') {
+      if (summaryResult instanceof Error) {
+        throw summaryResult;
+      }
+      return { response: new Response(), ...summaryResult };
+    }
+    return { data: portfolio, response: new Response() };
+  }) as never);
+}
+
 function renderPage(markLoggedOut = () => {}) {
   render(<PortfolioPage />, {
     wrapper: createWrapper(makeAuth(loggedInState, { markLoggedOut })),
@@ -59,10 +82,7 @@ function renderPage(markLoggedOut = () => {}) {
 describe('portfolio page', () => {
   beforeEach(() => {
     vi.mocked(apiClient.GET).mockReset();
-    vi.mocked(apiClient.GET).mockResolvedValue({
-      data: portfolio,
-      response: new Response(),
-    } as never);
+    mockApi();
   });
 
   it('shows the columns in the spreadsheet order', async () => {
@@ -150,5 +170,131 @@ describe('portfolio page', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Could not load your portfolio',
     );
+  });
+
+  describe('summary cards', () => {
+    const region = () =>
+      screen.findByRole('region', { name: 'Portfolio summary' });
+    const card = (title: string) =>
+      screen.getByRole('heading', { name: title }).closest('li')!;
+
+    it('shows six cards in order with formatted values', async () => {
+      renderPage();
+      await region();
+      const titles = screen
+        .getAllByRole('heading', { level: 2 })
+        .map((h) => h.textContent);
+      expect(titles).toEqual([
+        'Total value',
+        'Invested',
+        'P&L ($)',
+        'Return (%)',
+        'Best performer',
+        'Worst performer',
+      ]);
+      expect(apiClient.GET).toHaveBeenCalledWith('/portfolio/summary');
+      expect(within(card('Total value')).getByText('$25,881.00')).toBeVisible();
+      expect(within(card('Invested')).getByText('$23,864.50')).toBeVisible();
+      expect(within(card('P&L ($)')).getByText('$2,016.50')).toBeVisible();
+      expect(within(card('Return (%)')).getByText('8.45%')).toBeVisible();
+    });
+
+    it('colors gains green and losses red', async () => {
+      renderPage();
+      await region();
+      expect(within(card('P&L ($)')).getByText('$2,016.50')).toHaveClass(
+        'gain',
+      );
+      expect(within(card('Return (%)')).getByText('8.45%')).toHaveClass('gain');
+      expect(
+        within(card('Best performer')).getByText('AAPL 28.77%'),
+      ).toHaveClass('gain');
+      expect(
+        within(card('Worst performer')).getByText('NVDA -5.74%'),
+      ).toHaveClass('loss');
+      const total = within(card('Total value')).getByText('$25,881.00');
+      expect(total).not.toHaveClass('gain');
+      expect(total).not.toHaveClass('loss');
+    });
+
+    it('colors a negative P&L and return red', async () => {
+      mockApi({ data: { ...summary, pnl: '-100.00', returnPct: '-1.20' } });
+      renderPage();
+      await region();
+      expect(within(card('P&L ($)')).getByText('-$100.00')).toHaveClass('loss');
+      expect(within(card('Return (%)')).getByText('-1.20%')).toHaveClass(
+        'loss',
+      );
+    });
+
+    it('shows a dash when nothing is priced', async () => {
+      mockApi({
+        data: {
+          totalValue: '4820.00',
+          invested: '0.00',
+          pnl: '0.00',
+          returnPct: null,
+          bestPerformer: null,
+          worstPerformer: null,
+          excludedPositions: 3,
+          pricesAsOf: null,
+        },
+      });
+      renderPage();
+      await region();
+      expect(within(card('Return (%)')).getByText('—')).toBeVisible();
+      expect(within(card('Best performer')).getByText('—')).toBeVisible();
+      expect(within(card('Worst performer')).getByText('—')).toBeVisible();
+      const pnl = within(card('P&L ($)')).getByText('$0.00');
+      expect(pnl).not.toHaveClass('gain');
+      expect(pnl).not.toHaveClass('loss');
+    });
+
+    it('shows the excluded note when positions are excluded', async () => {
+      renderPage();
+      expect(
+        await screen.findByText(
+          'Excludes 1 position(s) with unavailable prices.',
+        ),
+      ).toBeVisible();
+    });
+
+    it('omits the excluded note when nothing is excluded', async () => {
+      mockApi({ data: { ...summary, excludedPositions: 0 } });
+      renderPage();
+      await region();
+      expect(screen.queryByText(/^Excludes /)).not.toBeInTheDocument();
+    });
+
+    it('shows an error in place of the cards while the table still shows', async () => {
+      mockApi({
+        error: { message: 'boom' },
+        response: new Response(null, { status: 500 }),
+      });
+      renderPage();
+      expect(
+        await screen.findByText('Could not load the summary.'),
+      ).toBeVisible();
+      expect(screen.getByText('AAPL')).toBeInTheDocument();
+      expect(
+        screen.queryByRole('region', { name: 'Portfolio summary' }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('shows the error when the summary request throws', async () => {
+      mockApi(new Error('Network error'));
+      renderPage();
+      expect(
+        await screen.findByText('Could not load the summary.'),
+      ).toBeVisible();
+      expect(screen.getByText('AAPL')).toBeInTheDocument();
+    });
+
+    it('treats a 401 on the summary as logged out', async () => {
+      mockApi({ response: new Response(null, { status: 401 }) });
+      const markLoggedOut = vi.fn();
+      renderPage(markLoggedOut);
+      await waitFor(() => expect(markLoggedOut).toHaveBeenCalled());
+    });
   });
 });

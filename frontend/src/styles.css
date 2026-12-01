@@ -272,3 +272,47 @@ h1 {
   color: #526170;
   font-size: 0.875rem;
 }
+
+.summary-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.summary-card {
+  padding: 0.75rem 1rem;
+  border: 1px solid #e3e7eb;
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+.summary-card-title {
+  margin: 0;
+  color: #526170;
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.summary-card-value {
+  margin: 0.25rem 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-card-value.gain {
+  color: #1a9c3c;
+}
+
+.summary-card-value.loss {
+  color: #d62828;
+}
+
+.summary-note {
+  margin: 0 0 1rem;
+  color: #526170;
+  font-size: 0.875rem;
+}

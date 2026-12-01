@@ -7,7 +7,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.computrade.lite.api.generated.model.Performer;
 import com.computrade.lite.api.generated.model.Portfolio;
+import com.computrade.lite.api.generated.model.PortfolioSummary;
 import com.computrade.lite.auth.SecurityConfig;
 import com.computrade.lite.api.generated.model.PortfolioTotals;
 import com.computrade.lite.api.generated.model.Position;
@@ -70,5 +72,32 @@ class PortfolioControllerTest {
                 .andExpect(jsonPath("$.totals.excludedPositions").value(1))
                 .andExpect(jsonPath("$.priceWarning").value("1 price is unavailable and is left out of the totals."));
         verify(service).portfolioFor("demo");
+    }
+
+    @Test
+    void summaryLoggedOutGets401() throws Exception {
+        mockMvc.perform(get("/api/portfolio/summary"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void returnsSummaryForTheLoggedInUser() throws Exception {
+        PortfolioSummary summary = new PortfolioSummary("1150.00", "1000.00", "100.00", 1);
+        summary.setReturnPct("10.00");
+        summary.setBestPerformer(new Performer("AAPL", "10.00"));
+        summary.setWorstPerformer(new Performer("AAPL", "10.00"));
+        summary.setPricesAsOf(OffsetDateTime.parse("2026-01-01T10:00:00Z"));
+        when(service.summaryFor("demo")).thenReturn(summary);
+
+        mockMvc.perform(get("/api/portfolio/summary").with(user("demo")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalValue").value("1150.00"))
+                .andExpect(jsonPath("$.invested").value("1000.00"))
+                .andExpect(jsonPath("$.pnl").value("100.00"))
+                .andExpect(jsonPath("$.returnPct").value("10.00"))
+                .andExpect(jsonPath("$.bestPerformer.symbol").value("AAPL"))
+                .andExpect(jsonPath("$.worstPerformer.returnPct").value("10.00"))
+                .andExpect(jsonPath("$.excludedPositions").value(1));
+        verify(service).summaryFor("demo");
     }
 }

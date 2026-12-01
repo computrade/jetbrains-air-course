@@ -65,6 +65,77 @@ class PortfolioCalculatorTest {
     }
 
     @Test
+    void summaryTotalsInvestedAndReturnLeaveOutUnpricedPositions() {
+        Result r = calculator.calculate(List.of(
+                new Holding("AAPL", 58, d("172.40"), d("180.10")),
+                new Holding("KO", 163, d("61.35"), d("60.00")),
+                new Holding("MSFT", 5, d("200.00"), null)), d("5250.00"));
+        PortfolioCalculator.Summary s = calculator.summarize(r);
+
+        assertEquals(r.totalValue(), s.totalValue());
+        assertEquals(r.totalPnl(), s.pnl());
+        assertEquals("25475.80", s.totalValue().toPlainString());
+        assertEquals("226.55", s.pnl().toPlainString());
+        assertEquals("19999.25", s.invested().toPlainString());
+        assertEquals("1.13", s.returnPct().toPlainString());
+        assertEquals(1, s.excludedPositions());
+    }
+
+    @Test
+    void summaryPicksBestAndWorstPerformer() {
+        Result r = calculator.calculate(List.of(
+                new Holding("AAPL", 58, d("172.40"), d("180.10")),
+                new Holding("KO", 163, d("61.35"), d("60.00")),
+                new Holding("NVDA", 1, d("100.00"), d("138.12"))), BigDecimal.ZERO);
+        PortfolioCalculator.Summary s = calculator.summarize(r);
+
+        assertEquals("NVDA", s.best().symbol());
+        assertEquals("38.12", s.best().returnPct().toPlainString());
+        assertEquals("KO", s.worst().symbol());
+        assertEquals("-2.20", s.worst().returnPct().toPlainString());
+    }
+
+    @Test
+    void summaryTiesGoToFirstSymbolAlphabetically() {
+        Result r = calculator.calculate(List.of(
+                new Holding("ZZZ", 1, d("100.00"), d("110.00")),
+                new Holding("AAA", 2, d("50.00"), d("55.00")),
+                new Holding("MMM", 1, d("100.00"), d("90.00")),
+                new Holding("BBB", 1, d("10.00"), d("9.00"))), BigDecimal.ZERO);
+        PortfolioCalculator.Summary s = calculator.summarize(r);
+
+        assertEquals("AAA", s.best().symbol());
+        assertEquals("BBB", s.worst().symbol());
+    }
+
+    @Test
+    void summaryWithOnePricedPositionIsBothBestAndWorst() {
+        Result r = calculator.calculate(List.of(
+                new Holding("AAPL", 10, d("100.00"), d("110.00")),
+                new Holding("MSFT", 5, d("200.00"), null)), BigDecimal.ZERO);
+        PortfolioCalculator.Summary s = calculator.summarize(r);
+
+        assertEquals("AAPL", s.best().symbol());
+        assertEquals("AAPL", s.worst().symbol());
+        assertEquals("10.00", s.returnPct().toPlainString());
+    }
+
+    @Test
+    void summaryWithNothingPricedHasNullsAndZeroInvested() {
+        Result r = calculator.calculate(List.of(
+                new Holding("AAPL", 10, d("100.00"), null)), d("2000.00"));
+        PortfolioCalculator.Summary s = calculator.summarize(r);
+
+        assertEquals("2000.00", s.totalValue().toPlainString());
+        assertEquals("0.00", s.invested().toPlainString());
+        assertEquals("0.00", s.pnl().toPlainString());
+        assertNull(s.returnPct());
+        assertNull(s.best());
+        assertNull(s.worst());
+        assertEquals(1, s.excludedPositions());
+    }
+
+    @Test
     void totalsAreCashOnlyWhenEveryPriceIsMissing() {
         Result r = calculator.calculate(List.of(
                 new Holding("AAPL", 10, d("100.00"), null),

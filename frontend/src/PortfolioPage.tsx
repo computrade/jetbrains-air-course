@@ -4,16 +4,26 @@ import { apiClient } from './api/client';
 import { useAuth } from './auth/AuthContext';
 import type { components } from './api/generated/schema';
 import { formatMoney, formatPercent, signClass } from './format';
+import SummaryCards from './SummaryCards';
 
 type Portfolio = components['schemas']['Portfolio'];
+type PortfolioSummary = components['schemas']['PortfolioSummary'];
 
 type PortfolioState =
   | { kind: 'loading' }
   | { kind: 'success'; portfolio: Portfolio }
   | { kind: 'error' };
 
+type SummaryState =
+  | { kind: 'loading' }
+  | { kind: 'success'; summary: PortfolioSummary }
+  | { kind: 'error' };
+
 function PortfolioPage() {
   const [state, setState] = useState<PortfolioState>({ kind: 'loading' });
+  const [summaryState, setSummaryState] = useState<SummaryState>({
+    kind: 'loading',
+  });
   const { markLoggedOut } = useAuth();
 
   useEffect(() => {
@@ -44,6 +54,31 @@ function PortfolioPage() {
         }
       });
 
+    void apiClient
+      .GET('/portfolio/summary')
+      .then(({ data, error, response }) => {
+        if (!active) {
+          return;
+        }
+
+        if (response.status === 401) {
+          markLoggedOut();
+          return;
+        }
+
+        if (error || !data) {
+          setSummaryState({ kind: 'error' });
+          return;
+        }
+
+        setSummaryState({ kind: 'success', summary: data });
+      })
+      .catch(() => {
+        if (active) {
+          setSummaryState({ kind: 'error' });
+        }
+      });
+
     return () => {
       active = false;
     };
@@ -61,6 +96,12 @@ function PortfolioPage() {
           Could not load your portfolio. Make sure the back end is running and
           try again.
         </p>
+      )}
+      {state.kind === 'success' && summaryState.kind === 'success' && (
+        <SummaryCards summary={summaryState.summary} />
+      )}
+      {state.kind === 'success' && summaryState.kind === 'error' && (
+        <p role="alert">Could not load the summary.</p>
       )}
       {state.kind === 'success' && (
         <PortfolioTable portfolio={state.portfolio} />

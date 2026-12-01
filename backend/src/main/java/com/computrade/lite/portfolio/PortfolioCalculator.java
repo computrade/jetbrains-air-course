@@ -30,6 +30,48 @@ public class PortfolioCalculator {
                          BigDecimal totalPnl, int excludedPositions) {
     }
 
+    public record Performer(String symbol, BigDecimal returnPct) {
+    }
+
+    /** Return, best and worst are null when no position is priced. */
+    public record Summary(BigDecimal totalValue, BigDecimal invested, BigDecimal pnl, BigDecimal returnPct,
+                          Performer best, Performer worst, int excludedPositions) {
+    }
+
+    /** Summary figures on top of a table result; unpriced positions are left out of every figure. */
+    public Summary summarize(Result result) {
+        BigDecimal invested = money(BigDecimal.ZERO);
+        Performer best = null;
+        Performer worst = null;
+        for (PricedPosition p : result.positions()) {
+            if (!p.priced()) {
+                continue;
+            }
+            invested = invested.add(p.buyPrice().multiply(BigDecimal.valueOf(p.shares())));
+            Performer current = new Performer(p.symbol(), p.returnPct());
+            if (best == null || isBetter(current, best)) {
+                best = current;
+            }
+            if (worst == null || isWorse(current, worst)) {
+                worst = current;
+            }
+        }
+        BigDecimal returnPct = best == null ? null
+                : result.totalPnl().multiply(HUNDRED).divide(invested, 2, RoundingMode.HALF_UP);
+        return new Summary(result.totalValue(), invested, result.totalPnl(), returnPct, best, worst,
+                result.excludedPositions());
+    }
+
+    private static boolean isBetter(Performer a, Performer b) {
+        int cmp = a.returnPct().compareTo(b.returnPct());
+        return cmp > 0 || (cmp == 0 && a.symbol().compareTo(b.symbol()) < 0);
+    }
+
+    private static boolean isWorse(Performer a, Performer b) {
+        int cmp = a.returnPct().compareTo(b.returnPct());
+        return cmp < 0 || (cmp == 0 && a.symbol().compareTo(b.symbol()) < 0);
+    }
+
     public Result calculate(List<Holding> holdings, BigDecimal cash) {
         BigDecimal cashValue = money(cash);
         BigDecimal totalValue = cashValue;
