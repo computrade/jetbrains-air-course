@@ -73,9 +73,7 @@ public class PortfolioService {
     private Loaded load(String username) {
         UserEntity user = users.findByUsername(username)
                 .orElseThrow(() -> new IllegalStateException("User not found: " + username));
-        BigDecimal cash = cashAccounts.findById(user.getId())
-                .map(CashAccountEntity::getBalance)
-                .orElse(BigDecimal.ZERO);
+        BigDecimal cash = cashAccounts.findBalanceByUsername(username).orElse(BigDecimal.ZERO);
 
         List<Holding> holdings = new ArrayList<>();
         Instant oldest = null;

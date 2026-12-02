@@ -31,9 +31,7 @@ class PortfolioServiceTest {
         when(user.getId()).thenReturn(1L);
         when(user.getUsername()).thenReturn("demo");
         when(users.findByUsername("demo")).thenReturn(Optional.of(user));
-        CashAccountEntity cash = mock(CashAccountEntity.class);
-        when(cash.getBalance()).thenReturn(new BigDecimal("50"));
-        when(cashAccounts.findById(1L)).thenReturn(Optional.of(cash));
+        when(cashAccounts.findBalanceByUsername("demo")).thenReturn(Optional.of(new BigDecimal("50")));
     }
 
     private static PositionEntity position(String symbol, int shares, String buyPrice) {
@@ -115,9 +113,7 @@ class PortfolioServiceTest {
 
     @Test
     void allocationIsUnsetWhenTotalValueIsZero() {
-        CashAccountEntity zero = mock(CashAccountEntity.class);
-        when(zero.getBalance()).thenReturn(BigDecimal.ZERO);
-        when(cashAccounts.findById(1L)).thenReturn(Optional.of(zero));
+        when(cashAccounts.findBalanceByUsername("demo")).thenReturn(Optional.of(BigDecimal.ZERO));
         List<PositionEntity> rows = List.of(position("AAPL", 10, "100"));
         when(positions.findByUserIdOrderBySymbolAsc(1L)).thenReturn(rows);
         when(prices.latest("AAPL")).thenReturn(Optional.empty());
