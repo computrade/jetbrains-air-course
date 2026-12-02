@@ -81,3 +81,13 @@ Dana: "I want to know how much of my money sits in each stock, so I can see if I
 - The Cash row shows cash as a percentage too. The Total row shows 100.00%.
 - A stock with "Price unavailable" shows nothing and is left out, as in the totals.
 - All math in the back end; the browser only shows it.
+
+## BUG-1 investor2 sees the wrong cash
+
+Dana: "I logged in as investor2 and the Cash row says $5,250.00. That's demo's cash. investor2 has $2,000.00."
+
+- **Steps:** log in as `investor2` and open the portfolio page.
+- **Expected:** Cash $2,000.00, investor2's own cash.
+- **Actual:** Cash $5,250.00, which is demo's cash. The total value, % of portfolio and the summary cards are wrong by the same amount.
+- Each investor sees only their own cash, everywhere. demo's Cash stays $5,250.00.
+- A test must catch this if it ever comes back.
