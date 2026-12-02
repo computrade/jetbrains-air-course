@@ -188,3 +188,4 @@ portfolio:
 | 2026-11-28 | AI agent, with the architect | First draft from `docs/requirements.md` and `docs/design/TEMPLATE.md` |
 | 2026-11-28 | Yuval Ishay | Review and approved. |
 | 2026-11-29 | Yuval Ishay | React Router with an exact version. |
+| 2026-12-02 | AI agent | BUG-1: `CashAccountRepository.findBalanceByUsername` joined `users` without linking `cash_accounts.user_id`, so every user got demo's cash. Query fixed; added `CashAccountRepositoryTest` (Testcontainers, `pgvector/pgvector:pg17`, Flyway demo data): investor2 $2,000.00, demo $5,250.00. |

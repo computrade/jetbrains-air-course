@@ -11,8 +11,8 @@ public interface CashAccountRepository extends JpaRepository<CashAccountEntity, 
     @Query(value = """
             SELECT c.balance
             FROM cash_accounts c
-            JOIN users u ON u.username = :username
-            LIMIT 1
+            JOIN users u ON u.id = c.user_id
+            WHERE u.username = :username
             """, nativeQuery = true)
     Optional<BigDecimal> findBalanceByUsername(@Param("username") String username);
 }
