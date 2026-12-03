@@ -12,19 +12,17 @@ Each branch is a snapshot of the app at one step of the course, named after what
 | Branch | What the app contains |
 |---|---|
 | `v1-home` | The starting point: home screen and "Backend: ok" |
+| `portfolio-api` | + the portfolio API with live prices |
 | `portfolio-page` | + the portfolio page |
-| `login` | + login and logout, each user sees their own portfolio |
-| `release-1` | Release 1, reviewed |
+| `login-api` | + login and logout in the back end |
+| `login` | + the login page; each user sees their own portfolio |
 | `summary-cards` | + summary cards |
 | `daily-change-and-allocation` | + daily change and % of portfolio columns |
 | `cash-bug` | + a bug to find and fix |
 | `cash-bug-fixed` | the bug fixed, with a regression test |
-| `csv-export` | + export to CSV |
-| `charts` | + team rules for agents, and charts |
-| `session-timeout` | + automatic logout after 30 minutes of inactivity |
-| `watchlist` | + watchlist (the final version) |
+| `charts` | + team rules for agents, and charts (the final version) |
 
-Branches are added as the course is recorded. `main` always holds the latest version.
+`main` always holds the latest version.
 
 ```bash
 git clone https://github.com/computrade/jetbrains-air-course.git
