@@ -91,3 +91,15 @@ Dana: "I logged in as investor2 and the Cash row says $5,250.00. That's demo's c
 - **Actual:** Cash $5,250.00, which is demo's cash. The total value, % of portfolio and the summary cards are wrong by the same amount.
 - Each investor sees only their own cash, everywhere. demo's Cash stays $5,250.00.
 - A test must catch this if it ever comes back.
+
+## US-4 Charts
+
+Dana: "Give me the charts I have in my spreadsheet. The table has the details, but I want to see the shape of my portfolio at a glance."
+
+- Three charts on the portfolio page, as in my spreadsheet (`docs/dana-charts.png`):
+  - **Position value:** a bar chart with one bar per stock and one for Cash, largest first.
+  - **Portfolio share:** a pie chart with one slice per stock and one for Cash, with the same % as the % of portfolio column.
+  - **Return (%):** a horizontal bar chart with one bar per stock around zero, best first: gains in green to the right, losses in red to the left.
+- Pointing at a bar or a slice shows the stock and its value: dollars with two decimals, or a % with two decimals.
+- The charts show the same numbers as the table. A stock with "Price unavailable" is left out of the charts, with a short note.
+- All math in the back end; the browser only draws. US dollars, English.
