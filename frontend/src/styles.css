@@ -104,6 +104,43 @@ h1 {
   font-size: clamp(1.75rem, 5vw, 2.5rem);
 }
 
+.portfolio-charts {
+  margin: 1.5rem 0;
+}
+
+.portfolio-charts .charts-note {
+  color: #526170;
+}
+
+.portfolio-charts .charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.portfolio-charts figure {
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid #dfe4ea;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.portfolio-charts figcaption {
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+
+.portfolio-charts .charts-wide {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 900px) {
+  .portfolio-charts .charts-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .status-card > p:last-child {
   margin-bottom: 0;
 }

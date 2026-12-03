@@ -97,6 +97,11 @@ function renderPage(markLoggedOut = () => {}) {
   });
 }
 
+const inTable = (text: string) =>
+  within(screen.getByRole('table')).getByText(text);
+const findInTable = async (text: string) =>
+  within(await screen.findByRole('table')).getByText(text);
+
 describe('portfolio page', () => {
   beforeEach(() => {
     vi.mocked(apiClient.GET).mockReset();
@@ -105,7 +110,7 @@ describe('portfolio page', () => {
 
   it('shows the columns in the spreadsheet order', async () => {
     renderPage();
-    await screen.findByText('AAPL');
+    await findInTable('AAPL');
 
     const headers = screen
       .getAllByRole('columnheader')
@@ -126,7 +131,7 @@ describe('portfolio page', () => {
 
   it('formats values, and adds Cash and Total rows', async () => {
     renderPage();
-    const aapl = (await screen.findByText('AAPL')).closest('tr')!;
+    const aapl = (await findInTable('AAPL')).closest('tr')!;
     const cells = within(aapl).getAllByRole('cell');
     expect(cells.map((c) => c.textContent)).toEqual([
       '50',
@@ -139,7 +144,7 @@ describe('portfolio page', () => {
       '44.84%',
     ]);
 
-    const cash = screen.getByText('Cash').closest('tr')!;
+    const cash = inTable('Cash').closest('tr')!;
     const cashCells = within(cash).getAllByRole('cell');
     expect(cashCells.map((cell) => cell.textContent)).toEqual([
       '',
@@ -151,7 +156,7 @@ describe('portfolio page', () => {
       '',
       '18.62%',
     ]);
-    const total = screen.getByText('Total').closest('tr')!;
+    const total = inTable('Total').closest('tr')!;
     expect(within(total).getByText('$25,881.00')).toBeInTheDocument();
     expect(within(total).getByText('$2,016.50')).toHaveClass('gain');
     expect(within(total).getByText('$40.40')).toHaveClass('gain');
@@ -161,10 +166,10 @@ describe('portfolio page', () => {
 
   it('shows the % of portfolio column without gain or loss colour', async () => {
     renderPage();
-    const aapl = (await screen.findByText('AAPL')).closest('tr')!;
-    const nvda = screen.getByText('NVDA').closest('tr')!;
-    const cash = screen.getByText('Cash').closest('tr')!;
-    const total = screen.getByText('Total').closest('tr')!;
+    const aapl = (await findInTable('AAPL')).closest('tr')!;
+    const nvda = inTable('NVDA').closest('tr')!;
+    const cash = inTable('Cash').closest('tr')!;
+    const total = inTable('Total').closest('tr')!;
     for (const [row, text] of [
       [aapl, '44.84%'],
       [nvda, '36.54%'],
@@ -190,8 +195,8 @@ describe('portfolio page', () => {
             response: new Response(),
           }) as never);
     renderPage();
-    const cash = (await screen.findByText('Cash')).closest('tr')!;
-    const total = screen.getByText('Total').closest('tr')!;
+    const cash = (await findInTable('Cash')).closest('tr')!;
+    const total = inTable('Total').closest('tr')!;
     expect(within(cash).getAllByRole('cell').at(-1)).toHaveTextContent('');
     expect(within(total).getAllByRole('cell').at(-1)).toHaveTextContent('');
     expect(screen.queryByText('100.00%')).not.toBeInTheDocument();
@@ -199,12 +204,12 @@ describe('portfolio page', () => {
 
   it('colors positive green and negative red', async () => {
     renderPage();
-    const aapl = (await screen.findByText('AAPL')).closest('tr')!;
+    const aapl = (await findInTable('AAPL')).closest('tr')!;
     expect(within(aapl).getByText('$2,592.50')).toHaveClass('gain');
     expect(within(aapl).getByText('28.77%')).toHaveClass('gain');
     expect(within(aapl).getByText('$120.50 (1.23%)')).toHaveClass('gain');
 
-    const nvda = screen.getByText('NVDA').closest('tr')!;
+    const nvda = inTable('NVDA').closest('tr')!;
     expect(within(nvda).getByText('-$576.00')).toHaveClass('loss');
     expect(within(nvda).getByText('-5.74%')).toHaveClass('loss');
     expect(within(nvda).getByText('-$80.10 (-0.75%)')).toHaveClass('loss');
@@ -223,7 +228,7 @@ describe('portfolio page', () => {
     mockApi({ data: summary }, { data: zeroPortfolio });
     renderPage();
 
-    const nvda = (await screen.findByText('NVDA')).closest('tr')!;
+    const nvda = (await findInTable('NVDA')).closest('tr')!;
     const dailyChange = within(nvda).getByText('$0.00 (0.00%)');
     expect(dailyChange).not.toHaveClass('gain');
     expect(dailyChange).not.toHaveClass('loss');
@@ -241,7 +246,7 @@ describe('portfolio page', () => {
     mockApi({ data: summary }, { data: noDailyChangePortfolio });
     renderPage();
 
-    const aapl = (await screen.findByText('AAPL')).closest('tr')!;
+    const aapl = (await findInTable('AAPL')).closest('tr')!;
     const dailyChange = within(aapl).getAllByRole('cell').at(-2)!;
     expect(dailyChange).toBeEmptyDOMElement();
     expect(dailyChange).not.toHaveClass('gain');
@@ -287,6 +292,21 @@ describe('portfolio page', () => {
     );
   });
 
+  it('shows the charts between the summary cards and the table', async () => {
+    renderPage();
+    const charts = await screen.findByRole('region', {
+      name: 'Portfolio charts',
+    });
+    const cards = screen.getByRole('region', { name: 'Portfolio summary' });
+    const table = screen.getByRole('table');
+    expect(
+      cards.compareDocumentPosition(charts) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      charts.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   describe('summary cards', () => {
     const region = () =>
       screen.findByRole('region', { name: 'Portfolio summary' });
@@ -295,8 +315,8 @@ describe('portfolio page', () => {
 
     it('shows six cards in order with formatted values', async () => {
       renderPage();
-      await region();
-      const titles = screen
+      const cards = await region();
+      const titles = within(cards)
         .getAllByRole('heading', { level: 2 })
         .map((h) => h.textContent);
       expect(titles).toEqual([
@@ -368,7 +388,7 @@ describe('portfolio page', () => {
     it('shows the excluded note when positions are excluded', async () => {
       renderPage();
       expect(
-        await screen.findByText(
+        await within(await region()).findByText(
           'Excludes 1 position(s) with unavailable prices.',
         ),
       ).toBeVisible();
@@ -377,8 +397,8 @@ describe('portfolio page', () => {
     it('omits the excluded note when nothing is excluded', async () => {
       mockApi({ data: { ...summary, excludedPositions: 0 } });
       renderPage();
-      await region();
-      expect(screen.queryByText(/^Excludes /)).not.toBeInTheDocument();
+      const cards = await region();
+      expect(within(cards).queryByText(/^Excludes /)).not.toBeInTheDocument();
     });
 
     it('shows an error in place of the cards while the table still shows', async () => {
@@ -390,7 +410,7 @@ describe('portfolio page', () => {
       expect(
         await screen.findByText('Could not load the summary.'),
       ).toBeVisible();
-      expect(screen.getByText('AAPL')).toBeInTheDocument();
+      expect(inTable('AAPL')).toBeInTheDocument();
       expect(
         screen.queryByRole('region', { name: 'Portfolio summary' }),
       ).not.toBeInTheDocument();
@@ -402,7 +422,7 @@ describe('portfolio page', () => {
       expect(
         await screen.findByText('Could not load the summary.'),
       ).toBeVisible();
-      expect(screen.getByText('AAPL')).toBeInTheDocument();
+      expect(inTable('AAPL')).toBeInTheDocument();
     });
 
     it('treats a 401 on the summary as logged out', async () => {

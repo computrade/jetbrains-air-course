@@ -9,6 +9,7 @@ import {
   formatPercent,
   signClass,
 } from './format';
+import PortfolioCharts from './PortfolioCharts';
 import SummaryCards from './SummaryCards';
 
 type Portfolio = components['schemas']['Portfolio'];
@@ -107,6 +108,9 @@ function PortfolioPage() {
       )}
       {state.kind === 'success' && summaryState.kind === 'error' && (
         <p role="alert">Could not load the summary.</p>
+      )}
+      {state.kind === 'success' && (
+        <PortfolioCharts portfolio={state.portfolio} />
       )}
       {state.kind === 'success' && (
         <PortfolioTable portfolio={state.portfolio} />
