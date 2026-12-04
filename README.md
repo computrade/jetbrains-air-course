@@ -1,6 +1,6 @@
-# Computrade Lite – JetBrains Air course
+# JetBrains Air course - Computrade Lite App
 
-The hands-on app for the Udemy course **JetBrains Air: Work with Parallel AI Agents in IntelliJ (Claude Code, Codex, Junie)**.
+The hands-on app for the Udemy course **JetBrains Air: Delegate Coding to AI Agents in Your IDE**.
 
 Computrade Lite is a small stock-portfolio app: a Spring Boot back end (`backend/`) and a React front end (`frontend/`).
 **Educational only. Not financial advice. Paper trading with fictional data.**
