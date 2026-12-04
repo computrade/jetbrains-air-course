@@ -24,6 +24,22 @@ Each branch is a snapshot of the app at one step of the course, named after what
 
 `main` always holds the latest version.
 
+## What's in the repo
+
+| Path | What it is |
+|---|---|
+| `backend/` | The Spring Boot back end. The API contract is `backend/api/openapi.yaml`. |
+| `frontend/` | The React front end. |
+| `scripts/` | Start and stop scripts for Windows, macOS and Linux. |
+| `docs/requirements.md` | The business requirements from Dana, the course's fictional business owner. |
+| `docs/design/` | One design file per user story, written before the agent starts, from `TEMPLATE.md`. |
+| `docs/*.png` | Dana's screenshots, used as image context in the lectures. |
+| `AGENTS.md` | The team rules every agent follows (added on the `charts` branch). |
+| `CLAUDE.md` | A one-line file that points Claude to `AGENTS.md`. |
+| `.agents/skills/` | The reusable `implement-user-story` skill from the team-rules lecture. |
+
+Files such as `AGENTS.md` and the design files appear on later branches, so you may not see them on `v1-home`.
+
 ```bash
 git clone https://github.com/computrade/jetbrains-air-course.git
 cd jetbrains-air-course
